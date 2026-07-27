@@ -2,8 +2,19 @@
 
 import { createSlice } from '@reduxjs/toolkit';
 
+const STORAGE_KEY = 'zw_cart';
+
+function loadPersistedCart() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
 const initialState = {
-  items: [], // { id, name, price, image, size, color, quantity }
+  items: loadPersistedCart(), // { id, name, price, image, size, color, quantity }
 };
 
 const findLineItemIndex = (items, { id, size, color }) =>
@@ -33,12 +44,42 @@ const cartSlice = createSlice({
         (item) => !(item.id === id && item.size === size && item.color === color)
       );
     },
+    // Sets quantity directly. A value < 1 removes the line item entirely
+    // instead of silently clamping to 1 — this was the root cause of the
+    // "clicking minus at quantity 1 does nothing" bug: the previous
+    // version used Math.max(1, quantity), which made reaching zero (and
+    // therefore removal) impossible through this action.
     updateQuantity: (state, action) => {
       const { id, size, color, quantity } = action.payload;
       const index = findLineItemIndex(state.items, { id, size, color });
+      if (index === -1) return;
 
+      if (quantity < 1) {
+        state.items.splice(index, 1);
+      } else {
+        state.items[index].quantity = quantity;
+      }
+    },
+    // Convenience actions so components never compute quantity math
+    // themselves — every +/- control in the app dispatches one of these
+    // directly, which is what guarantees the cart can't drift into an
+    // inconsistent state between different parts of the UI.
+    incrementQuantity: (state, action) => {
+      const { id, size, color } = action.payload;
+      const index = findLineItemIndex(state.items, { id, size, color });
       if (index !== -1) {
-        state.items[index].quantity = Math.max(1, quantity);
+        state.items[index].quantity += 1;
+      }
+    },
+    decrementQuantity: (state, action) => {
+      const { id, size, color } = action.payload;
+      const index = findLineItemIndex(state.items, { id, size, color });
+      if (index === -1) return;
+
+      if (state.items[index].quantity <= 1) {
+        state.items.splice(index, 1);
+      } else {
+        state.items[index].quantity -= 1;
       }
     },
     clearCart: (state) => {
@@ -47,10 +88,15 @@ const cartSlice = createSlice({
   },
 });
 
-export const { addToCart, removeFromCart, updateQuantity, clearCart } =
-  cartSlice.actions;
+export const {
+  addToCart,
+  removeFromCart,
+  updateQuantity,
+  incrementQuantity,
+  decrementQuantity,
+  clearCart,
+} = cartSlice.actions;
 
-// Selectors
 export const selectCartItems = (state) => state.cart.items;
 
 export const selectCartTotal = (state) =>

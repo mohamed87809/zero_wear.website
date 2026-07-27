@@ -1,8 +1,4 @@
 // src/services/ordersService.js
-//
-// Firestore-backed orders service. Mirrors src/utils/localOrdersStorage.js's
-// function names/shapes for a smooth future migration. Not yet connected
-// to Checkout.jsx or the Admin Dashboard — standalone until wired in later.
 
 import {
   collection,
@@ -20,14 +16,8 @@ import { db } from '../firebase/firebase.js';
 
 const ORDERS_COLLECTION = 'orders';
 
-/**
- * Fetches all orders from Firestore, newest first.
- */
 export async function getOrders() {
-  const ordersQuery = query(
-    collection(db, ORDERS_COLLECTION),
-    orderBy('createdAt', 'desc')
-  );
+  const ordersQuery = query(collection(db, ORDERS_COLLECTION), orderBy('createdAt', 'desc'));
   const snapshot = await getDocs(ordersQuery);
 
   return snapshot.docs.map((docSnap) => ({
@@ -36,10 +26,6 @@ export async function getOrders() {
   }));
 }
 
-/**
- * Fetches a single order by its Firestore document ID.
- * Returns null if it doesn't exist.
- */
 export async function getOrder(id) {
   const docRef = doc(db, ORDERS_COLLECTION, id);
   const docSnap = await getDoc(docRef);
@@ -50,19 +36,35 @@ export async function getOrder(id) {
 }
 
 /**
- * Creates a new order document in Firestore.
- * Expects the same shape localOrdersStorage.js's createOrder() accepts:
- * { items, customerInfo, total }
+ * Creates a new order document. Accepts the base fields plus the
+ * delivery/shipping fields introduced by the Yalidine shipping feature:
+ * deliveryType, shippingFee, estimatedDeliveryDays, grandTotal, wilaya,
+ * commune. `total` is kept for backward compatibility with the Admin
+ * Dashboard's revenue calculations — it's set equal to grandTotal.
  */
-export async function createOrder({ items, customerInfo, total }) {
+export async function createOrder({
+  items,
+  customerInfo,
+  total,
+  deliveryType,
+  shippingFee,
+  estimatedDeliveryDays,
+  grandTotal,
+  wilaya,
+  commune,
+}) {
   const payload = {
     customerName: customerInfo.fullName,
     phone: customerInfo.phone,
-    wilaya: customerInfo.wilaya,
-    commune: customerInfo.commune,
+    wilaya: wilaya ?? customerInfo.wilaya,
+    commune: commune ?? customerInfo.commune,
     address: customerInfo.address,
     items,
-    total,
+    total: grandTotal ?? total,
+    deliveryType: deliveryType ?? customerInfo.deliveryType ?? 'home',
+    shippingFee: shippingFee ?? 0,
+    estimatedDeliveryDays: estimatedDeliveryDays ?? null,
+    grandTotal: grandTotal ?? total,
     status: 'Pending',
     createdAt: new Date().toISOString(),
   };
@@ -71,19 +73,12 @@ export async function createOrder({ items, customerInfo, total }) {
   return { id: docRef.id, ...payload };
 }
 
-/**
- * Updates the status of a single order.
- * Valid statuses: 'Pending' | 'Confirmed' | 'Shipping' | 'Delivered' | 'Cancelled'
- */
 export async function updateOrderStatus(id, status) {
   const docRef = doc(db, ORDERS_COLLECTION, id);
   await updateDoc(docRef, { status });
   return getOrder(id);
 }
 
-/**
- * Permanently deletes an order document.
- */
 export async function deleteOrder(id) {
   const docRef = doc(db, ORDERS_COLLECTION, id);
   await deleteDoc(docRef);

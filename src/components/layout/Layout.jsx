@@ -7,6 +7,9 @@ import Navbar from './Navbar.jsx';
 import MobileMenu from './MobileMenu.jsx';
 import Footer from './Footer.jsx';
 import ScrollTop from '../shared/ScrollTop.jsx';
+import WhatsAppButton from '../shared/WhatsAppButton.jsx';
+import CartDrawer from '../cart/CartDrawer.jsx';
+import BuyNowModal from '../checkout/BuyNowModal.jsx';
 
 function Layout() {
   return (
@@ -14,6 +17,8 @@ function Layout() {
       <AnnouncementBar />
       <Navbar />
       <MobileMenu />
+      <CartDrawer />
+      <BuyNowModal />
 
       <main className="flex-1">
         <Outlet />
@@ -21,6 +26,7 @@ function Layout() {
 
       <Footer />
       <ScrollTop />
+      <WhatsAppButton />
     </div>
   );
 }

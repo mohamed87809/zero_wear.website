@@ -1,7 +1,6 @@
 // src/components/product/ProductInfo.jsx
 
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { Heart, Star, Minus, Plus, Truck, RotateCcw } from 'lucide-react';
 
@@ -11,7 +10,7 @@ import {
   toggleWishlist,
   selectIsInWishlist,
 } from '../../redux/features/wishlistSlice.js';
-import { showToast } from '../../redux/features/uiSlice.js';
+import { showToast, openModal } from '../../redux/features/uiSlice.js';
 import { getColorHex } from '../../utils/colorMap.js';
 
 function formatPrice(value, currency = 'DZD') {
@@ -20,7 +19,6 @@ function formatPrice(value, currency = 'DZD') {
 
 function ProductInfo({ product }) {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
 
   const isWishlisted = useSelector((state) =>
     selectIsInWishlist(state, product.id)
@@ -64,10 +62,12 @@ function ProductInfo({ product }) {
     dispatch(showToast({ message: `${product.name} added to cart`, type: 'success' }));
   };
 
+  // Buy Now now stays on the product page: add to cart, then open the
+  // in-page checkout modal — no navigation away from this page.
   const handleBuyNow = () => {
     if (isOutOfStock) return;
     dispatch(addToCart(buildCartPayload()));
-    navigate('/checkout');
+    dispatch(openModal({ name: 'checkout' }));
   };
 
   const handleToggleWishlist = () => {
@@ -88,17 +88,17 @@ function ProductInfo({ product }) {
         <p className="text-xs font-semibold uppercase tracking-wide text-[#2563eb]">
           {product.category}
         </p>
-        <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-[#111827] dark:text-white sm:text-3xl">
           {product.name}
         </h1>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1">
             <Star size={15} className="fill-yellow-400 text-yellow-400" />
-            <span className="text-sm font-medium text-[#374151]">
+            <span className="text-sm font-medium text-[#374151] dark:text-white/70">
               {product.rating}
             </span>
           </div>
-          <span className="text-sm text-[#374151]/60">
+          <span className="text-sm text-[#374151]/60 dark:text-white/50">
             ({product.reviewsCount} reviews)
           </span>
         </div>
@@ -106,12 +106,12 @@ function ProductInfo({ product }) {
 
       {/* Price */}
       <div className="flex items-center gap-3">
-        <span className="text-2xl font-bold text-[#111827] sm:text-3xl">
+        <span className="text-2xl font-bold text-[#111827] dark:text-white sm:text-3xl">
           {formatPrice(product.price, product.currency)}
         </span>
         {hasDiscount && (
           <>
-            <span className="text-base text-[#374151]/50 line-through">
+            <span className="text-base text-[#374151]/50 line-through dark:text-white/40">
               {formatPrice(product.oldPrice, product.currency)}
             </span>
             <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600">
@@ -121,7 +121,7 @@ function ProductInfo({ product }) {
         )}
       </div>
 
-      {/* Stock status — only shown if the admin enabled it for this product */}
+      {/* Stock status */}
       {showStockInfo && (
         <>
           {isOutOfStock ? (
@@ -137,7 +137,7 @@ function ProductInfo({ product }) {
       {/* Size selector */}
       {product.sizes?.length > 0 && (
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold text-[#111827]">Size</span>
+          <span className="text-sm font-semibold text-[#111827] dark:text-white">Size</span>
           <div className="flex flex-wrap gap-2">
             {product.sizes.map((size) => (
               <button
@@ -146,8 +146,8 @@ function ProductInfo({ product }) {
                 onClick={() => setSelectedSize(size)}
                 className={`rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
                   selectedSize === size
-                    ? 'border-[#111827] bg-[#111827] text-white'
-                    : 'border-[#e5e7eb] text-[#374151] hover:border-[#111827]'
+                    ? 'border-[#111827] bg-[#111827] text-white dark:border-white dark:bg-white dark:text-[#111827]'
+                    : 'border-[#e5e7eb] text-[#374151] hover:border-[#111827] dark:border-white/10 dark:text-white/70'
                 }`}
               >
                 {size}
@@ -160,7 +160,7 @@ function ProductInfo({ product }) {
       {/* Color selector */}
       {product.colors?.length > 0 && (
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold text-[#111827]">
+          <span className="text-sm font-semibold text-[#111827] dark:text-white">
             Color — {selectedColor}
           </span>
           <div className="flex items-center gap-2">
@@ -190,28 +190,26 @@ function ProductInfo({ product }) {
 
       {/* Quantity selector */}
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-semibold text-[#111827]">Quantity</span>
-        <div className="flex w-fit items-center gap-3 rounded-xl border border-[#e5e7eb] px-2 py-1.5">
+        <span className="text-sm font-semibold text-[#111827] dark:text-white">Quantity</span>
+        <div className="flex w-fit items-center gap-3 rounded-xl border border-[#e5e7eb] px-2 py-1.5 dark:border-white/10">
           <button
             type="button"
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
             disabled={quantity <= 1}
             aria-label="Decrease quantity"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#111827] transition-colors hover:bg-[#f9fafb] disabled:opacity-30"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#111827] transition-colors hover:bg-[#f9fafb] disabled:opacity-30 dark:text-white dark:hover:bg-white/10"
           >
             <Minus size={15} />
           </button>
-          <span className="w-6 text-center text-sm font-semibold text-[#111827]">
+          <span className="w-6 text-center text-sm font-semibold text-[#111827] dark:text-white">
             {quantity}
           </span>
           <button
             type="button"
-            onClick={() =>
-              setQuantity((q) => Math.min(product.stock || 1, q + 1))
-            }
+            onClick={() => setQuantity((q) => Math.min(product.stock || 1, q + 1))}
             disabled={isOutOfStock || quantity >= product.stock}
             aria-label="Increase quantity"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#111827] transition-colors hover:bg-[#f9fafb] disabled:opacity-30"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#111827] transition-colors hover:bg-[#f9fafb] disabled:opacity-30 dark:text-white dark:hover:bg-white/10"
           >
             <Plus size={15} />
           </button>
@@ -243,27 +241,22 @@ function ProductInfo({ product }) {
         <button
           type="button"
           onClick={handleToggleWishlist}
-          aria-label={
-            isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'
-          }
-          className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border border-[#e5e7eb] text-[#111827] transition-colors hover:bg-[#f9fafb]"
+          aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+          className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border border-[#e5e7eb] text-[#111827] transition-colors hover:bg-[#f9fafb] dark:border-white/10 dark:text-white dark:hover:bg-white/10"
         >
-          <Heart
-            size={20}
-            className={isWishlisted ? 'fill-[#2563eb] text-[#2563eb]' : ''}
-          />
+          <Heart size={20} className={isWishlisted ? 'fill-[#2563eb] text-[#2563eb]' : ''} />
         </button>
       </div>
 
       {/* Delivery info */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#e5e7eb] p-4">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#e5e7eb] p-4 dark:border-white/10">
         <div className="flex items-start gap-3">
           <Truck size={18} className="mt-0.5 shrink-0 text-[#2563eb]" />
           <div>
-            <p className="text-sm font-semibold text-[#111827]">
+            <p className="text-sm font-semibold text-[#111827] dark:text-white">
               Estimated Delivery
             </p>
-            <p className="text-xs text-[#374151]">
+            <p className="text-xs text-[#374151] dark:text-white/60">
               {product.delivery?.estimate}
             </p>
           </div>
@@ -271,10 +264,10 @@ function ProductInfo({ product }) {
         <div className="flex items-start gap-3">
           <RotateCcw size={18} className="mt-0.5 shrink-0 text-[#2563eb]" />
           <div>
-            <p className="text-sm font-semibold text-[#111827]">
+            <p className="text-sm font-semibold text-[#111827] dark:text-white">
               Return Policy
             </p>
-            <p className="text-xs text-[#374151]">
+            <p className="text-xs text-[#374151] dark:text-white/60">
               {product.delivery?.returnPolicy}
             </p>
           </div>
