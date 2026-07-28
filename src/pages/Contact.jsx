@@ -18,7 +18,7 @@ const contactInfo = [
   {
     icon: Phone,
     title: 'Phone',
-    value: '+213 555 123 456',
+    value: '+213 559 409 849',
   },
   {
     icon: MapPin,

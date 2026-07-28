@@ -2,7 +2,7 @@
 
 import { MessageCircle } from 'lucide-react';
 
-const PHONE_NUMBER = '213555123456'; // digits only, international format
+const PHONE_NUMBER = '213559409849'; // digits only, international format
 const DEFAULT_MESSAGE = 'Hi! I have a question about Zero Wear DZ products.';
 
 function WhatsAppButton() {

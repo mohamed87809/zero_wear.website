@@ -36,11 +36,13 @@ export async function getOrder(id) {
 }
 
 /**
- * Creates a new order document. Accepts the base fields plus the
- * delivery/shipping fields introduced by the Yalidine shipping feature:
- * deliveryType, shippingFee, estimatedDeliveryDays, grandTotal, wilaya,
- * commune. `total` is kept for backward compatibility with the Admin
- * Dashboard's revenue calculations — it's set equal to grandTotal.
+ * Creates a new order document. Note that `address` is only attached to
+ * the payload for Home Delivery orders — Office Pickup orders have no
+ * customer address by design, and this matches firestore.rules'
+ * isValidNewOrder(), which only requires `address` when
+ * deliveryType === 'home'. This also avoids ever sending
+ * `address: undefined` to Firestore, which the SDK rejects client-side
+ * regardless of security rules.
  */
 export async function createOrder({
   items,
@@ -53,21 +55,27 @@ export async function createOrder({
   wilaya,
   commune,
 }) {
+  const resolvedDeliveryType = deliveryType ?? customerInfo.deliveryType ?? 'home';
+
   const payload = {
     customerName: customerInfo.fullName,
     phone: customerInfo.phone,
     wilaya: wilaya ?? customerInfo.wilaya,
     commune: commune ?? customerInfo.commune,
-    address: customerInfo.address,
     items,
     total: grandTotal ?? total,
-    deliveryType: deliveryType ?? customerInfo.deliveryType ?? 'home',
+    deliveryType: resolvedDeliveryType,
     shippingFee: shippingFee ?? 0,
     estimatedDeliveryDays: estimatedDeliveryDays ?? null,
     grandTotal: grandTotal ?? total,
     status: 'Pending',
     createdAt: new Date().toISOString(),
   };
+
+  // Only attach a real address for Home Delivery orders.
+  if (resolvedDeliveryType === 'home') {
+    payload.address = customerInfo.address || '';
+  }
 
   const docRef = await addDoc(collection(db, ORDERS_COLLECTION), payload);
   return { id: docRef.id, ...payload };
