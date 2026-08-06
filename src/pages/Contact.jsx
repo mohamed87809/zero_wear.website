@@ -13,7 +13,7 @@ const contactInfo = [
   {
     icon: Mail,
     title: 'Email',
-    value: 'support@zerowear.dz',
+    value: 'NONE',
   },
   {
     icon: Phone,

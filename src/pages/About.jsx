@@ -43,7 +43,7 @@ function About() {
             transition={{ duration: 0.5 }}
             className="text-xs font-semibold uppercase tracking-widest text-[#2563eb]"
           >
-            Our Story
+            0
           </motion.p>
           <motion.h1
             initial={{ opacity: 0, y: 16 }}
@@ -59,9 +59,7 @@ function About() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="mt-5 text-base leading-relaxed text-[#374151] sm:text-lg"
           >
-            Zero Wear DZ was founded on a simple belief: premium essentials
-            shouldn't be complicated. We design minimal, versatile pieces
-            that move with you — built to last, styled to matter.
+            
           </motion.p>
         </div>
       </section>
@@ -147,17 +145,13 @@ function About() {
             className="flex flex-col gap-4"
           >
             <h2 className="text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl">
-              Built From Algeria, For The World
+              
             </h2>
             <p className="text-base leading-relaxed text-[#374151]">
-              We started Zero Wear DZ with a small collection and a clear
-              vision: create pieces we'd actually want to wear every day.
-              Every drop since has been guided by the same standard —
-              quality first, trends second.
+              
             </p>
             <p className="text-base leading-relaxed text-[#374151]">
-              Today, we ship nationwide and continue to grow with the same
-              attention to detail we started with.
+              
             </p>
           </motion.div>
         </div>

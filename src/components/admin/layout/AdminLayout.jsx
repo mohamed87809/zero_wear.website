@@ -28,7 +28,7 @@ function AdminLayout() {
             <Menu size={20} />
           </button>
           <p className="text-sm font-semibold text-[#111827]">
-            Zero Wear DZ Admin
+            Zero Steps DZ Admin
           </p>
         </div>
 

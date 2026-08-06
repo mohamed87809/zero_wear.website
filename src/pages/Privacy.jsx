@@ -60,9 +60,7 @@ function Privacy() {
       </div>
 
       <p className="mb-10 text-sm leading-relaxed text-[#374151] sm:text-base">
-        At Zero Wear DZ, we respect your privacy and are committed to
-        protecting your personal information. This policy explains what data
-        we collect, how we use it, and the choices you have.
+        
       </p>
 
       {/* Table of contents */}

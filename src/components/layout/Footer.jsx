@@ -29,7 +29,7 @@ function Footer() {
           {/* Brand */}
           <div>
             <Link to="/" className="text-lg font-bold">
-              ZERO WEAR <span className="text-[#2563eb]">DZ</span>
+              ZERO STEPS <span className="text-[#2563eb]">DZ</span>
             </Link>
 
             <p className="mt-4 text-sm text-white/60">
@@ -116,7 +116,7 @@ function Footer() {
 
         <div className="mt-12 border-t border-white/10 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
           <p className="text-xs text-white/50">
-            © {new Date().getFullYear()} Zero Wear DZ. All rights reserved.
+            © {new Date().getFullYear()} Zero Steps DZ. All rights reserved.
           </p>
 
           <p className="text-xs text-white/50">

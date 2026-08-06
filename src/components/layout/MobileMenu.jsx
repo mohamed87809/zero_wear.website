@@ -56,7 +56,7 @@ function MobileMenu() {
           >
             <div className="flex items-center justify-between border-b border-[#e5e7eb] px-5 py-4">
               <span className="text-base font-bold tracking-tight text-[#111827] dark:text-white">
-                ZERO WEAR <span className="text-[#2563eb]">DZ</span>
+                ZERO STEPS <span className="text-[#2563eb]">DZ</span>
               </span>
               <button
                 type="button"

@@ -9,9 +9,10 @@ import Input from '../ui/Input.jsx';
 import Button from '../ui/Button.jsx';
 import SearchableSelect from '../ui/SearchableSelect.jsx';
 import { setCustomerInfo } from '../../redux/features/ordersSlice.js';
-import { wilayas, shippingRates } from '../../data/shippingRates.js';
+import { shippingRates } from '../../data/shippingRates.js';
 import { getCommunesForWilaya, hasCommuneData } from '../../data/algeriaLocations.js';
 import { formatPrice } from '../../utils/shippingHelpers.js';
+import { wilayas } from '../../config/shipping.js';
 
 const deliveryOptions = [
   { value: 'home', icon: Home, title: 'Home Delivery', description: 'Delivered directly to your address.' },

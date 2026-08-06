@@ -67,7 +67,7 @@ function Terms() {
 
       <p className="mb-10 text-sm leading-relaxed text-[#374151] sm:text-base">
         Please read these Terms of Service carefully before using the Zero
-        Wear DZ website or placing an order.
+        Steps DZ website or placing an order.
       </p>
 
       {/* Table of contents */}

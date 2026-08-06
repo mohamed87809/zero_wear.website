@@ -42,7 +42,7 @@ function Navbar() {
           to="/"
           className="text-lg font-bold tracking-tight text-[#111827] dark:text-white sm:text-xl"
         >
-          ZERO WEAR <span className="text-[#2563eb]">DZ</span>
+          ZERO STEPS <span className="text-[#2563eb]">DZ</span>
         </Link>
 
         {/* Desktop nav links */}

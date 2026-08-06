@@ -41,7 +41,7 @@ function SidebarContent({ onNavigate }) {
     <div className="flex h-full flex-col">
       <div className="px-6 py-6">
         <p className="text-sm font-bold tracking-tight text-white">
-          ZERO WEAR <span className="text-[#2563eb]">DZ</span>
+          ZERO STEPS <span className="text-[#2563eb]">DZ</span>
         </p>
         <p className="mt-0.5 text-xs text-white/50">Admin Dashboard</p>
       </div>
