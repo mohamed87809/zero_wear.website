@@ -27,15 +27,28 @@ const ordersSlice = createSlice({
       state.customerInfo = initialCustomerInfo;
     },
     placeOrder: (state, action) => {
-      const { items, customerInfo, total } = action.payload;
-
-      const newOrder = {
-        id: `ORD-${Date.now()}`,
+      const {
+        id,
         items,
         customerInfo,
         total,
-        createdAt: new Date().toISOString(),
-        status: 'confirmed',
+        shippingFee,
+        deliveryType,
+        estimatedDeliveryDays,
+        createdAt,
+        status,
+      } = action.payload;
+
+      const newOrder = {
+        id,
+        items,
+        customerInfo,
+        total,
+        shippingFee,
+        deliveryType,
+        estimatedDeliveryDays,
+        createdAt: createdAt || new Date().toISOString(),
+        status: status || 'Pending',
       };
 
       state.currentOrder = newOrder;

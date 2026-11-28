@@ -1,6 +1,6 @@
 // src/pages/Checkout.jsx
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 
@@ -10,13 +10,32 @@ import OrderSummary from '../components/checkout/OrderSummary.jsx';
 import { selectCartItems } from '../redux/features/cartSlice.js';
 import { calculateShipping } from '../utils/shippingHelpers.js';
 import { usePlaceOrder } from '../hooks/usePlaceOrder.js';
+import {
+  buildMetaContentIds,
+  buildMetaContents,
+  trackMetaEvent,
+} from '../utils/metaPixel.js';
 
 function Checkout() {
   const navigate = useNavigate();
   const cartItems = useSelector(selectCartItems);
   const [deliveryInfo, setDeliveryInfo] = useState({ wilaya: '', deliveryType: '' });
+  const hasTrackedCheckout = useRef(false);
 
   const { placeOrderNow, isPlacing, error } = usePlaceOrder();
+
+  useEffect(() => {
+    if (cartItems.length === 0 || hasTrackedCheckout.current) return;
+    hasTrackedCheckout.current = true;
+    trackMetaEvent('InitiateCheckout', {
+      content_ids: buildMetaContentIds(cartItems),
+      content_type: 'product',
+      contents: buildMetaContents(cartItems),
+      value: cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
+      currency: 'DZD',
+      num_items: cartItems.reduce((count, item) => count + item.quantity, 0),
+    });
+  }, [cartItems]);
 
   const shippingInfo = calculateShipping(deliveryInfo.wilaya, deliveryInfo.deliveryType);
 
@@ -41,7 +60,7 @@ function Checkout() {
       </div>
 
       {error && (
-        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
           {error}
         </div>
       )}
@@ -53,6 +72,11 @@ function Checkout() {
               onValidSubmit={handleValidSubmit}
               onDeliveryChange={handleDeliveryChange}
               isSubmittingOrder={isPlacing}
+              submitDisabled={Boolean(
+                deliveryInfo.wilaya &&
+                deliveryInfo.deliveryType &&
+                !shippingInfo
+              )}
             />
           )}
         </div>

@@ -19,6 +19,11 @@ import {
   openModal,
 } from '../../redux/features/uiSlice.js';
 import { formatPrice } from '../../utils/shippingHelpers.js';
+import {
+  buildMetaContentIds,
+  buildMetaContents,
+  trackMetaEvent,
+} from '../../utils/metaPixel.js';
 
 function CartDrawer() {
   const dispatch = useDispatch();
@@ -29,6 +34,14 @@ function CartDrawer() {
   const handleClose = () => dispatch(closeCartDrawer());
 
   const handleCheckout = () => {
+    trackMetaEvent('InitiateCheckout', {
+      content_ids: buildMetaContentIds(items),
+      content_type: 'product',
+      contents: buildMetaContents(items),
+      value: subtotal,
+      currency: 'DZD',
+      num_items: items.reduce((count, item) => count + item.quantity, 0),
+    });
     dispatch(closeCartDrawer());
     dispatch(openModal({ name: 'checkout' }));
   };

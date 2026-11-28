@@ -1,6 +1,7 @@
 // src/pages/ProductDetails.jsx
 
-import { Link, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { motion } from 'framer-motion';
 
@@ -8,8 +9,14 @@ import ProductGallery from '../components/product/ProductGallery.jsx';
 import ProductInfo from '../components/product/ProductInfo.jsx';
 import ProductTabs from '../components/product/ProductTabs.jsx';
 import ProductCard from '../components/product/ProductCard.jsx';
+import CheckoutForm from '../components/checkout/CheckoutForm.jsx';
+import OrderSummary from '../components/checkout/OrderSummary.jsx';
+import Card from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
 import Loading from '../components/ui/Loading.jsx';
+import { usePlaceOrder } from '../hooks/usePlaceOrder.js';
+import { calculateShipping } from '../utils/shippingHelpers.js';
+import { trackMetaEvent } from '../utils/metaPixel.js';
 
 import {
   selectAllProducts,
@@ -22,10 +29,70 @@ import {
 
 function ProductDetails() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const products = useSelector(selectAllProducts);
   const status = useSelector(selectProductsStatus);
+  const checkoutRef = useRef(null);
+  const [buyNowState, setBuyNowState] = useState({ productId: null, item: null });
+  const [deliveryState, setDeliveryState] = useState({
+    productId: null,
+    info: { wilaya: '', deliveryType: '' },
+  });
+  const { placeOrderNow, isPlacing, error } = usePlaceOrder();
+  const viewedProductId = useRef(null);
 
   const product = getProductById(products, id);
+  const buyNowItem = buyNowState.productId === id ? buyNowState.item : null;
+  const deliveryInfo = deliveryState.productId === id
+    ? deliveryState.info
+    : { wilaya: '', deliveryType: '' };
+
+  useEffect(() => {
+    if (!product || viewedProductId.current === product.id) return;
+    viewedProductId.current = product.id;
+    trackMetaEvent('ViewContent', {
+      content_ids: [String(product.id)],
+      content_type: 'product',
+      content_name: product.name,
+      value: product.price,
+      currency: product.currency || 'DZD',
+    });
+  }, [product]);
+
+  const handleBuyNow = useCallback((item) => {
+    setBuyNowState({ productId: id, item });
+    requestAnimationFrame(() => {
+      checkoutRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, [id]);
+
+  const handleSelectionChange = useCallback((item) => {
+    setBuyNowState((current) =>
+      current.productId === id && current.item
+        ? { ...current, item }
+        : current
+    );
+  }, [id]);
+
+  const handleDeliveryChange = useCallback(
+    (info) => setDeliveryState({ productId: id, info }),
+    [id]
+  );
+  const shippingInfo = calculateShipping(deliveryInfo.wilaya, deliveryInfo.deliveryType);
+  const hasValidBuyNowItem = Boolean(
+    buyNowItem &&
+    Number.isInteger(buyNowItem.quantity) &&
+    buyNowItem.quantity > 0 &&
+    buyNowItem.quantity <= product?.stock &&
+    Number.isFinite(buyNowItem.price) &&
+    buyNowItem.price > 0
+  );
+
+  const handleValidSubmit = async (customerInfo) => {
+    if (!hasValidBuyNowItem) return;
+    const result = await placeOrderNow(customerInfo, [buyNowItem]);
+    if (result.success) navigate('/order-success');
+  };
 
   // Products load asynchronously from Firestore now, so a missing product
   // could simply mean the fetch hasn't resolved yet — show a loading state
@@ -57,8 +124,79 @@ function ProductDetails() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
         <ProductGallery images={product.images} productName={product.name} />
-        <ProductInfo product={product} />
+        <ProductInfo
+          key={product.id}
+          product={product}
+          onBuyNow={handleBuyNow}
+          onSelectionChange={handleSelectionChange}
+        />
       </div>
+
+      <section
+        id="order-form"
+        ref={checkoutRef}
+        className="mt-14 scroll-mt-24 border-t border-[#e5e7eb] pt-10 dark:border-white/10 sm:mt-16 sm:pt-12"
+        aria-labelledby="product-checkout-title"
+      >
+        <div className="mb-7">
+          <h2
+            id="product-checkout-title"
+            className="text-2xl font-bold tracking-tight text-[#111827] dark:text-white sm:text-3xl"
+          >
+            Order this product
+          </h2>
+          <p className="mt-2 text-sm text-[#374151] dark:text-white/60">
+            Enter your delivery details to place your order.
+          </p>
+        </div>
+
+        {error && (
+          <p
+            role="alert"
+            className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
+          >
+            {error}
+          </p>
+        )}
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 lg:gap-12">
+          <div className="lg:col-span-2">
+            <CheckoutForm
+              key={id}
+              onValidSubmit={handleValidSubmit}
+              onDeliveryChange={handleDeliveryChange}
+              isSubmittingOrder={isPlacing}
+              submitLabel="Confirm Order"
+              submitDisabled={
+                !hasValidBuyNowItem ||
+                isPlacing ||
+                Boolean(deliveryInfo.deliveryType && !shippingInfo)
+              }
+            />
+          </div>
+
+          <div>
+            {buyNowItem ? (
+              <OrderSummary
+                shippingInfo={shippingInfo}
+                deliveryType={deliveryInfo.deliveryType}
+                items={[buyNowItem]}
+                subtotal={buyNowItem.price * buyNowItem.quantity}
+              />
+            ) : (
+              <Card
+                padding="lg"
+                hoverEffect={false}
+                className="text-sm leading-relaxed text-[#374151] dark:text-white/60"
+              >
+                Select your size, color, and quantity above, then choose{' '}
+                <strong className="text-[#111827] dark:text-white">Buy Now</strong>{' '}
+                to prepare the order summary.
+              </Card>
+            )}
+          </div>
+        </div>
+      </section>
 
       <div className="mt-14 sm:mt-16 lg:mt-20">
         <ProductTabs product={product} />

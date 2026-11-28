@@ -1,7 +1,7 @@
 // src/App.jsx
 
-import { useEffect } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 
 import Layout from './components/layout/Layout.jsx';
@@ -29,6 +29,21 @@ import AdminCustomers from './pages/admin/AdminCustomers.jsx';
 import AdminSettings from './pages/admin/AdminSettings.jsx';
 
 import { fetchProducts } from './redux/features/productsSlice.js';
+import { trackMetaEvent } from './utils/metaPixel.js';
+
+function MetaPixelPageViews() {
+  const { pathname, search } = useLocation();
+  const currentLocation = `${pathname}${search}`;
+  const previousLocation = useRef(currentLocation);
+
+  useEffect(() => {
+    if (previousLocation.current === currentLocation) return;
+    previousLocation.current = currentLocation;
+    trackMetaEvent('PageView');
+  }, [currentLocation]);
+
+  return null;
+}
 
 function App() {
   const dispatch = useDispatch();
@@ -42,37 +57,40 @@ function App() {
   }, [dispatch]);
 
   return (
-    <Routes>
-      {/* Storefront routes */}
-      <Route element={<Layout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/products" element={<Products />} />
-        <Route path="/products/:id" element={<ProductDetails />} />
-        <Route path="/wishlist" element={<Wishlist />} />
-        <Route path="/checkout" element={<Checkout />} />
-        <Route path="/order-success" element={<OrderSuccess />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/contact" element={<Contact />} />
-        <Route path="/faq" element={<FAQ />} />
-        <Route path="/privacy" element={<Privacy />} />
-        <Route path="/terms" element={<Terms />} />
-        <Route path="*" element={<NotFound />} />
-      </Route>
-
-      {/* Admin login — standalone, no Layout, no guard */}
-      <Route path="/admin/login" element={<AdminLogin />} />
-
-      {/* Protected admin routes */}
-      <Route element={<ProtectedRoute />}>
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<AdminDashboard />} />
-          <Route path="orders" element={<AdminOrders />} />
-          <Route path="products" element={<AdminProducts />} />
-          <Route path="customers" element={<AdminCustomers />} />
-          <Route path="settings" element={<AdminSettings />} />
+    <>
+      <MetaPixelPageViews />
+      <Routes>
+        {/* Storefront routes */}
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/products" element={<Products />} />
+          <Route path="/products/:id" element={<ProductDetails />} />
+          <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/order-success" element={<OrderSuccess />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/faq" element={<FAQ />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
-      </Route>
-    </Routes>
+
+        {/* Admin login — standalone, no Layout, no guard */}
+        <Route path="/admin/login" element={<AdminLogin />} />
+
+        {/* Protected admin routes */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="orders" element={<AdminOrders />} />
+            <Route path="products" element={<AdminProducts />} />
+            <Route path="customers" element={<AdminCustomers />} />
+            <Route path="settings" element={<AdminSettings />} />
+          </Route>
+        </Route>
+      </Routes>
+    </>
   );
 }
 

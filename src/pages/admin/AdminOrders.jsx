@@ -355,11 +355,17 @@ function AdminOrders() {
 
             <div>
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#374151]/70">
-                Shipping Address
+                Delivery Details
               </p>
               <p className="text-sm text-[#374151]">
-                {viewingOrder.address}, {viewingOrder.commune},{' '}
-                {viewingOrder.wilaya}
+                {viewingOrder.deliveryType === 'home'
+                  ? `Home delivery${viewingOrder.address ? ` — ${viewingOrder.address}` : ''}`
+                  : viewingOrder.deliveryType === 'pickup'
+                    ? 'Pickup Point / Stop Desk'
+                    : 'Delivery method to be confirmed'}
+              </p>
+              <p className="text-sm text-[#374151]">
+                {viewingOrder.commune}, {viewingOrder.wilaya}
               </p>
             </div>
 
@@ -393,12 +399,17 @@ function AdminOrders() {
 
             <div className="flex items-center justify-between border-t border-[#e5e7eb] pt-4">
               <span className="text-base font-semibold text-[#111827]">
-                Total
+                {viewingOrder.shippingFee == null ? 'Subtotal (delivery excluded)' : 'Order Total'}
               </span>
               <span className="text-lg font-bold text-[#111827]">
                 {formatPrice(viewingOrder.total)}
               </span>
             </div>
+            {viewingOrder.shippingFee == null && (
+              <p className="text-xs text-[#4b5563]">
+                Delivery fee is to be confirmed before dispatch.
+              </p>
+            )}
 
             <Button variant="outline" onClick={() => setViewingOrder(null)}>
               Close

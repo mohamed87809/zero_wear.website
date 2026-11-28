@@ -136,7 +136,7 @@ function BuyNowModal() {
                     className="mb-4 flex w-full items-center justify-between rounded-2xl border border-[#e5e7eb] px-4 py-3 dark:border-white/10"
                   >
                     <span className="text-sm font-medium text-[#111827] dark:text-white">
-                      {cartItems.length} item{cartItems.length !== 1 ? 's' : ''} · Grand Total{' '}
+                      {cartItems.length} item{cartItems.length !== 1 ? 's' : ''} · {grandTotal !== null ? 'Grand Total' : 'Subtotal (delivery excluded)'}{' '}
                       <span className="font-bold">
                         {formatPrice(grandTotal !== null ? grandTotal : subtotal)}
                       </span>
@@ -176,7 +176,7 @@ function BuyNowModal() {
                   />
 
                   {error && (
-                    <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+                    <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
                       {error}
                     </p>
                   )}
@@ -185,11 +185,18 @@ function BuyNowModal() {
                 {/* Sticky footer */}
                 <div className="border-t border-[#e5e7eb] px-5 py-4 dark:border-white/10">
                   <div className="mb-3 flex items-center justify-between text-sm">
-                    <span className="text-[#374151] dark:text-white/70">Grand Total</span>
+                    <span className="text-[#374151] dark:text-white/70">
+                      {grandTotal !== null ? 'Grand Total' : 'Subtotal (delivery excluded)'}
+                    </span>
                     <span className="text-lg font-bold text-[#111827] dark:text-white">
                       {formatPrice(grandTotal !== null ? grandTotal : subtotal)}
                     </span>
                   </div>
+                  {grandTotal === null && (
+                    <p className="mb-3 text-xs leading-relaxed text-[#4b5563] dark:text-white/60">
+                      Delivery fee is not included and will be confirmed before dispatch.
+                    </p>
+                  )}
                   <Button
                     type="submit"
                     form={FORM_ID}
@@ -197,7 +204,11 @@ function BuyNowModal() {
                     size="lg"
                     fullWidth
                     isLoading={isPlacing}
-                    disabled={cartItems.length === 0}
+                    disabled={
+                      cartItems.length === 0 ||
+                      isPlacing ||
+                      Boolean(deliveryInfo.deliveryType && !shippingInfo)
+                    }
                   >
                     Confirm Order
                   </Button>

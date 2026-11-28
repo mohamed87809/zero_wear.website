@@ -1,15 +1,16 @@
 // src/utils/shippingHelpers.js
 
-import { SHIPPING_PRICES } from '../config/shipping.js';
+import { shippingRates } from '../data/shippingRates.js';
 
 export function calculateShipping(wilaya, deliveryType) {
   if (!wilaya) return null;
   if (deliveryType !== 'home' && deliveryType !== 'pickup') return null;
 
-  const rate = SHIPPING_PRICES[wilaya];
+  const rate = shippingRates[wilaya];
   if (!rate) return null;
 
   const fee = deliveryType === 'pickup' ? rate.pickup : rate.home;
+  if (!Number.isFinite(fee) || !Number.isFinite(rate.days)) return null;
   return { fee, days: rate.days };
 }
 

@@ -12,6 +12,11 @@ import {
   toggleWishlist,
 } from '../redux/features/wishlistSlice.js';
 import { addToCart } from '../redux/features/cartSlice.js';
+import {
+  buildMetaContentIds,
+  buildMetaContents,
+  trackMetaEvent,
+} from '../utils/metaPixel.js';
 
 function formatPrice(value) {
   return `${(value || 0).toLocaleString('en-US')} DZD`;
@@ -26,17 +31,24 @@ function Wishlist() {
   };
 
   const handleAddToCart = (item) => {
-    dispatch(
-      addToCart({
-        id: item.id,
-        name: item.name,
-        price: item.price,
-        image: item.image,
-        size: 'One Size',
-        color: 'Default',
-        quantity: 1,
-      })
-    );
+    const cartItem = {
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      image: item.image,
+      size: 'One Size',
+      color: 'Default',
+      quantity: 1,
+    };
+    dispatch(addToCart(cartItem));
+    trackMetaEvent('AddToCart', {
+      content_ids: buildMetaContentIds([cartItem]),
+      content_type: 'product',
+      content_name: cartItem.name,
+      contents: buildMetaContents([cartItem]),
+      value: cartItem.price * cartItem.quantity,
+      currency: 'DZD',
+    });
   };
 
   if (items.length === 0) {

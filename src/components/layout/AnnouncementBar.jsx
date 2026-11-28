@@ -19,7 +19,7 @@ function AnnouncementBar() {
         >
           <div className="relative flex items-center justify-center px-10 py-2.5 text-center">
             <p className="text-xs font-medium tracking-wide text-white sm:text-sm">
-              Free shipping on orders over 5,000 DZD — Limited time
+              livraison disponible 59 willaya.
             </p>
 
             <button

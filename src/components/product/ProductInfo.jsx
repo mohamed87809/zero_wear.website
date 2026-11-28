@@ -1,6 +1,6 @@
 // src/components/product/ProductInfo.jsx
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Heart, Star, Minus, Plus, Truck, RotateCcw } from 'lucide-react';
 
@@ -10,14 +10,19 @@ import {
   toggleWishlist,
   selectIsInWishlist,
 } from '../../redux/features/wishlistSlice.js';
-import { showToast, openModal } from '../../redux/features/uiSlice.js';
+import { showToast } from '../../redux/features/uiSlice.js';
 import { getColorHex } from '../../utils/colorMap.js';
+import {
+  buildMetaContentIds,
+  buildMetaContents,
+  trackMetaEvent,
+} from '../../utils/metaPixel.js';
 
 function formatPrice(value, currency = 'DZD') {
   return `${value.toLocaleString('en-US')} ${currency}`;
 }
 
-function ProductInfo({ product }) {
+function ProductInfo({ product, onBuyNow, onSelectionChange }) {
   const dispatch = useDispatch();
 
   const isWishlisted = useSelector((state) =>
@@ -30,12 +35,6 @@ function ProductInfo({ product }) {
   );
   const [quantity, setQuantity] = useState(1);
 
-  useEffect(() => {
-    setSelectedSize(product.sizes?.[0]);
-    setSelectedColor(product.colors?.[0]?.name);
-    setQuantity(1);
-  }, [product.id, product.sizes, product.colors]);
-
   const isOutOfStock = product.stock === 0;
   const isLowStock = !isOutOfStock && product.stock <= 10;
   const showStockInfo = product.showStock !== false;
@@ -46,28 +45,65 @@ function ProductInfo({ product }) {
       )
     : 0;
 
-  const buildCartPayload = () => ({
+  const image = product.images?.[0] || '';
+  const buildCartPayload = useCallback(() => ({
     id: product.id,
     name: product.name,
     price: product.price,
-    image: product.images[0],
+    image,
     size: selectedSize ?? 'One Size',
     color: selectedColor ?? 'Default',
     quantity,
-  });
+  }), [product.id, product.name, product.price, image, selectedSize, selectedColor, quantity]);
+
+  useEffect(() => {
+    onSelectionChange?.(buildCartPayload());
+  }, [buildCartPayload, onSelectionChange]);
 
   const handleAddToCart = () => {
     if (isOutOfStock) return;
-    dispatch(addToCart(buildCartPayload()));
+    const item = buildCartPayload();
+    dispatch(addToCart(item));
+    trackMetaEvent('AddToCart', {
+      content_ids: buildMetaContentIds([item]),
+      content_type: 'product',
+      content_name: item.name,
+      contents: buildMetaContents([item]),
+      value: item.price * item.quantity,
+      currency: product.currency || 'DZD',
+    });
     dispatch(showToast({ message: `${product.name} added to cart`, type: 'success' }));
   };
 
-  // Buy Now now stays on the product page: add to cart, then open the
-  // in-page checkout modal — no navigation away from this page.
   const handleBuyNow = () => {
-    if (isOutOfStock) return;
-    dispatch(addToCart(buildCartPayload()));
-    dispatch(openModal({ name: 'checkout' }));
+    if (isOutOfStock) {
+      dispatch(showToast({ message: 'This product is out of stock', type: 'error' }));
+      return;
+    }
+    if (
+      (product.sizes?.length > 0 && !product.sizes.includes(selectedSize)) ||
+      (product.colors?.length > 0 &&
+        !product.colors.some((color) => color.name === selectedColor))
+    ) {
+      dispatch(showToast({ message: 'Please select a valid size and color', type: 'error' }));
+      return;
+    }
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > product.stock) {
+      dispatch(showToast({ message: 'Please choose a valid quantity', type: 'error' }));
+      return;
+    }
+    const item = buildCartPayload();
+    onBuyNow?.(item);
+    if (onBuyNow) {
+      trackMetaEvent('InitiateCheckout', {
+        content_ids: buildMetaContentIds([item]),
+        content_type: 'product',
+        contents: buildMetaContents([item]),
+        value: item.price * item.quantity,
+        currency: product.currency || 'DZD',
+        num_items: item.quantity,
+      });
+    }
   };
 
   const handleToggleWishlist = () => {
@@ -121,6 +157,12 @@ function ProductInfo({ product }) {
         )}
       </div>
 
+      {product.description && (
+        <p className="max-w-prose text-sm leading-6 text-[#4b5563] dark:text-white/70 sm:text-base">
+          {product.description}
+        </p>
+      )}
+
       {/* Stock status */}
       {showStockInfo && (
         <>
@@ -144,6 +186,7 @@ function ProductInfo({ product }) {
                 key={size}
                 type="button"
                 onClick={() => setSelectedSize(size)}
+                aria-pressed={selectedSize === size}
                 className={`rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
                   selectedSize === size
                     ? 'border-[#111827] bg-[#111827] text-white dark:border-white dark:bg-white dark:text-[#111827]'
@@ -173,6 +216,7 @@ function ProductInfo({ product }) {
                   type="button"
                   onClick={() => setSelectedColor(color.name)}
                   aria-label={color.name}
+                  aria-pressed={selectedColor === color.name}
                   style={{ backgroundColor: hex }}
                   className={`h-8 w-8 rounded-full border-2 transition-all ${
                     selectedColor === color.name
@@ -221,6 +265,7 @@ function ProductInfo({ product }) {
         <Button
           variant="primary"
           size="lg"
+          color="blue"
           fullWidth
           disabled={isOutOfStock}
           onClick={handleBuyNow}

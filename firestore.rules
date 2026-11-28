@@ -35,19 +35,18 @@ service cloud.firestore {
         && data.total is number && data.total > 0
         && data.status == 'Pending'
         && data.createdAt is string
-        && data.deliveryType in ['home', 'pickup']
-        && data.shippingFee is number && data.shippingFee >= 0
-        && data.grandTotal is number && data.grandTotal > 0;
+        && (data.deliveryType == null || data.deliveryType in ['home', 'pickup'])
+        && (data.shippingFee == null || (data.shippingFee is number && data.shippingFee >= 0))
+        && (data.grandTotal == null || (data.grandTotal is number && data.grandTotal > 0))
+        && (
+          (data.deliveryType == null && data.shippingFee == null && data.grandTotal == null)
+          || (data.deliveryType in ['home', 'pickup'] && data.shippingFee is number && data.grandTotal is number)
+        );
 
-      // Address is required (and must be non-empty) ONLY for Home
-      // Delivery. Office Pickup orders legitimately have no customer
-      // address — this is the fix for the permission-denied bug: the
-      // rule previously required a non-empty address unconditionally,
-      // which every Pickup order failed by design.
+      // Address is required only when Home Delivery is selected.
       let addressValid =
-        data.deliveryType == 'pickup'
-          ? true
-          : (data.address is string && data.address.size() > 0);
+        data.deliveryType != 'home'
+          || (data.address is string && data.address.size() > 0);
 
       return hasRequiredFields && coreFieldsValid && addressValid;
     }

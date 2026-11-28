@@ -75,21 +75,6 @@ function OrderSuccess() {
           </div>
         </div>
 
-        {/* Shipping to */}
-        <div>
-          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[#374151]/70">
-            Shipping To
-          </p>
-          <p className="text-sm font-semibold text-[#111827]">
-            {order.customerInfo?.fullName}
-          </p>
-          <p className="text-sm text-[#374151]">
-            {order.customerInfo?.address}, {order.customerInfo?.commune},{' '}
-            {order.customerInfo?.wilaya}
-          </p>
-          <p className="text-sm text-[#374151]">{order.customerInfo?.phone}</p>
-        </div>
-
         {/* Items */}
         <div className="flex flex-col gap-4 border-t border-[#e5e7eb] pt-4">
           {order.items.map((item) => (
@@ -122,12 +107,17 @@ function OrderSuccess() {
         {/* Total */}
         <div className="flex items-center justify-between border-t border-[#e5e7eb] pt-4">
           <span className="text-base font-semibold text-[#111827]">
-            Total Paid
+            {order.shippingFee == null ? 'Subtotal (delivery excluded)' : 'Order Total'}
           </span>
           <span className="text-lg font-bold text-[#111827]">
             {formatPrice(order.total)}
           </span>
         </div>
+        {order.shippingFee == null && (
+          <p className="text-xs leading-relaxed text-[#4b5563]">
+            Delivery fee will be confirmed before dispatch.
+          </p>
+        )}
       </Card>
 
       {/* CTAs */}

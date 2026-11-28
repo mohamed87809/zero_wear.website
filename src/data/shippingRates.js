@@ -7,7 +7,7 @@
 // sync. If Yalidine updates prices, this is the ONLY file to edit.
 
 export const shippingRates = {
-  Alger:                 { days: 1, home: 600,  pickup: 500 },
+  Alger:                 { days: 1, home: 600,  pickup: 400 },
   Blida:                 { days: 1, home: 700,  pickup: 500 },
   Boumerdès:             { days: 1, home: 700,  pickup: 500 },
   Tipaza:                { days: 1, home: 700,  pickup: 500 },

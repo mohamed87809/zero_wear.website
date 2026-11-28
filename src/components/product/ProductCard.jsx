@@ -15,6 +15,11 @@ import {
   selectIsInWishlist,
 } from '../../redux/features/wishlistSlice.js';
 import { openModal } from '../../redux/features/uiSlice.js';
+import {
+  buildMetaContentIds,
+  buildMetaContents,
+  trackMetaEvent,
+} from '../../utils/metaPixel.js';
 
 function formatPrice(value, currency = 'DZD') {
   return `${value.toLocaleString('en-US')} ${currency}`;
@@ -49,17 +54,24 @@ function ProductCard({ product }) {
   const handleAddToCart = () => {
     if (isOutOfStock) return;
 
-    dispatch(
-      addToCart({
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.images[0],
-        size: product.sizes?.[0] ?? 'One Size',
-        color: product.colors?.[0]?.name ?? 'Default',
-        quantity: 1,
-      })
-    );
+    const item = {
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.images[0],
+      size: product.sizes?.[0] ?? 'One Size',
+      color: product.colors?.[0]?.name ?? 'Default',
+      quantity: 1,
+    };
+    dispatch(addToCart(item));
+    trackMetaEvent('AddToCart', {
+      content_ids: buildMetaContentIds([item]),
+      content_type: 'product',
+      content_name: item.name,
+      contents: buildMetaContents([item]),
+      value: item.price * item.quantity,
+      currency: product.currency || 'DZD',
+    });
   };
 
   const handleQuickView = () => {

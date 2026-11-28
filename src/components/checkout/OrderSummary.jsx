@@ -11,14 +11,22 @@ import { formatPrice, formatDeliveryEstimate } from '../../utils/shippingHelpers
 
 const deliveryLabels = {
   home: 'Home Delivery',
-  pickup: 'Office Pickup',
+  pickup: 'Pickup Point / Stop Desk',
 };
 
-function OrderSummary({ shippingInfo, deliveryType, compact = false }) {
-  const cartItems = useSelector(selectCartItems);
-  const subtotal = useSelector(selectCartTotal);
+function OrderSummary({
+  shippingInfo,
+  deliveryType,
+  compact = false,
+  items: itemsOverride,
+  subtotal: subtotalOverride,
+}) {
+  const storedCartItems = useSelector(selectCartItems);
+  const storedSubtotal = useSelector(selectCartTotal);
+  const cartItems = itemsOverride ?? storedCartItems;
+  const subtotal = subtotalOverride ?? storedSubtotal;
 
-  const shippingFee = shippingInfo?.fee ?? null;
+  const shippingFee = Number.isFinite(shippingInfo?.fee) ? shippingInfo.fee : null;
   const grandTotal = shippingFee !== null ? subtotal + shippingFee : null;
   const shippingLabel = deliveryLabels[deliveryType] || 'Shipping';
 
@@ -79,7 +87,11 @@ function OrderSummary({ shippingInfo, deliveryType, compact = false }) {
         <div className="flex items-center justify-between text-sm">
           <span className="text-[#374151] dark:text-white/70">{shippingLabel}</span>
           <span className="font-medium text-[#111827] dark:text-white">
-            {shippingFee !== null ? formatPrice(shippingFee) : 'Select wilaya & method'}
+            {shippingFee !== null
+              ? formatPrice(shippingFee)
+              : deliveryType
+                ? 'Rate unavailable'
+                : 'To be confirmed'}
           </span>
         </div>
 
@@ -97,12 +109,17 @@ function OrderSummary({ shippingInfo, deliveryType, compact = false }) {
 
         <div className="mt-2 flex items-center justify-between border-t border-[#e5e7eb] pt-3 dark:border-white/10">
           <span className="text-base font-semibold text-[#111827] dark:text-white">
-            Grand Total
+            {grandTotal !== null ? 'Grand Total' : 'Subtotal (delivery excluded)'}
           </span>
           <span className="text-lg font-bold text-[#111827] dark:text-white">
-            {grandTotal !== null ? formatPrice(grandTotal) : '—'}
+            {formatPrice(grandTotal ?? subtotal)}
           </span>
         </div>
+        {grandTotal === null && (
+          <p className="text-xs leading-relaxed text-[#4b5563] dark:text-white/60">
+            Delivery fee is not included and will be confirmed before dispatch.
+          </p>
+        )}
       </div>
     </Card>
   );

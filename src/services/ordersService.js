@@ -36,13 +36,9 @@ export async function getOrder(id) {
 }
 
 /**
- * Creates a new order document. Note that `address` is only attached to
- * the payload for Home Delivery orders — Office Pickup orders have no
- * customer address by design, and this matches firestore.rules'
- * isValidNewOrder(), which only requires `address` when
- * deliveryType === 'home'. This also avoids ever sending
- * `address: undefined` to Firestore, which the SDK rejects client-side
- * regardless of security rules.
+ * Creates a new order document. `address` is only attached for Home
+ * Delivery orders. When no delivery method is selected, shipping remains
+ * unpriced and the delivery fields are stored as null until confirmed.
  */
 export async function createOrder({
   items,
@@ -55,7 +51,7 @@ export async function createOrder({
   wilaya,
   commune,
 }) {
-  const resolvedDeliveryType = deliveryType ?? customerInfo.deliveryType ?? 'home';
+  const resolvedDeliveryType = deliveryType || customerInfo.deliveryType || null;
 
   const payload = {
     customerName: customerInfo.fullName,
@@ -63,11 +59,11 @@ export async function createOrder({
     wilaya: wilaya ?? customerInfo.wilaya,
     commune: commune ?? customerInfo.commune,
     items,
-    total: grandTotal ?? total,
+    total,
     deliveryType: resolvedDeliveryType,
-    shippingFee: shippingFee ?? 0,
+    shippingFee: shippingFee ?? null,
     estimatedDeliveryDays: estimatedDeliveryDays ?? null,
-    grandTotal: grandTotal ?? total,
+    grandTotal: grandTotal ?? null,
     status: 'Pending',
     createdAt: new Date().toISOString(),
   };

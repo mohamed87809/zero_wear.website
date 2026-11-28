@@ -16,7 +16,7 @@ import { wilayas } from '../../config/shipping.js';
 
 const deliveryOptions = [
   { value: 'home', icon: Home, title: 'Home Delivery', description: 'Delivered directly to your address.' },
-  { value: 'pickup', icon: Package, title: 'Office Pickup', description: 'Collect your order from the nearest Yalidine office.' },
+  { value: 'pickup', icon: Package, title: 'Pickup Point / Stop Desk', description: 'Collect your order from a Yalidine pickup point.' },
 ];
 
 function CheckoutForm({
@@ -25,6 +25,8 @@ function CheckoutForm({
   isSubmittingOrder = false,
   formId = 'checkout-form',
   hideSubmitButton = false,
+  submitDisabled = false,
+  submitLabel = 'Continue to Confirm Order',
 }) {
   const dispatch = useDispatch();
 
@@ -66,6 +68,7 @@ function CheckoutForm({
   }, [currentWilaya, currentDeliveryType, onDeliveryChange]);
 
   const onSubmit = async (data) => {
+    if (submitDisabled) return;
     dispatch(setCustomerInfo(data));
     await onValidSubmit?.(data);
   };
@@ -93,9 +96,10 @@ function CheckoutForm({
         error={errors.phone?.message}
         {...register('phone', {
           required: 'Phone number is required',
-          pattern: {
-            value: /^(?:\+213|0)(5|6|7)[0-9]{8}$/,
-            message: 'Enter a valid Algerian phone number',
+          validate: (value) => {
+            const normalizedPhone = value.replace(/[\s-]/g, '');
+            return /^(?:\+213|0)(5|6|7)[0-9]{8}$/.test(normalizedPhone)
+              || 'Enter a valid Algerian phone number';
           },
         })}
       />
@@ -107,22 +111,23 @@ function CheckoutForm({
         <select
           id="wilaya"
           aria-invalid={!!errors.wilaya}
-          className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-offset-1 dark:bg-white/5 dark:text-white ${
+          aria-describedby={errors.wilaya ? 'wilaya-error' : undefined}
+          className={`w-full rounded-xl border px-4 py-3 text-sm text-[#111827] transition-colors focus:outline-none focus:ring-2 focus:ring-offset-1 dark:focus:ring-offset-[#0b0b0f] dark:[color-scheme:dark] ${
             errors.wilaya
-              ? 'border-red-400 focus:ring-red-400'
-              : 'border-[#e5e7eb] focus:ring-[#2563eb] dark:border-white/10'
+              ? 'border-red-400 bg-white focus:ring-red-400 dark:border-red-400 dark:bg-[#111827] dark:text-white'
+              : 'border-[#d1d5db] bg-white focus:ring-[#2563eb] dark:border-white/20 dark:bg-[#111827] dark:text-white'
           }`}
           {...register('wilaya', { required: 'Please select your wilaya' })}
         >
-          <option value="">Select your wilaya</option>
+          <option value="" className="bg-white text-[#6b7280] dark:bg-[#111827] dark:text-white/60">Select your wilaya</option>
           {wilayas.map((wilaya) => (
-            <option key={wilaya} value={wilaya}>
+            <option key={wilaya} value={wilaya} className="bg-white text-[#111827] dark:bg-[#111827] dark:text-white">
               {wilaya}
             </option>
           ))}
         </select>
         {errors.wilaya && (
-          <p className="text-xs font-medium text-red-500">{errors.wilaya.message}</p>
+          <p id="wilaya-error" role="alert" className="text-xs font-medium text-red-600 dark:text-red-300">{errors.wilaya.message}</p>
         )}
       </div>
 
@@ -170,7 +175,7 @@ function CheckoutForm({
           error={errors.address?.message}
           {...register('address', {
             validate: (value) => {
-              if (watch('deliveryType') !== 'home') return true;
+              if (!isHomeDelivery) return true;
               if (!value || value.trim().length < 5) {
                 return 'Please enter a more detailed address';
               }
@@ -183,30 +188,33 @@ function CheckoutForm({
       {/* Delivery method — selectable cards with live per-wilaya pricing */}
       <div className="flex flex-col gap-1.5">
         <label className="text-sm font-medium text-[#111827] dark:text-white">
-          Delivery Method<span className="ml-0.5 text-red-500">*</span>
+          Delivery Method <span className="font-normal text-[#6b7280] dark:text-white/60">(optional)</span>
         </label>
 
-        <input
-          type="hidden"
-          {...register('deliveryType', { required: 'Please choose a delivery method' })}
-        />
+        <input type="hidden" {...register('deliveryType')} />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {deliveryOptions.map((option) => {
             const Icon = option.icon;
             const isSelected = currentDeliveryType === option.value;
-            const price = rateForWilaya ? rateForWilaya[option.value] : null;
+            const price = rateForWilaya?.[option.value];
+            const hasPrice = Number.isFinite(price);
 
             return (
               <button
                 key={option.value}
                 type="button"
                 onClick={() => setValue('deliveryType', option.value, { shouldValidate: true })}
+                disabled={Boolean(currentWilaya && !hasPrice)}
                 aria-pressed={isSelected}
-                className={`relative flex flex-col gap-2 rounded-2xl border p-4 text-left transition-all ${
+                className={`relative flex flex-col gap-2 rounded-2xl border p-4 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0b0b0f] ${
                   isSelected
                     ? 'border-[#2563eb] bg-[#2563eb]/5 ring-1 ring-[#2563eb] dark:bg-[#2563eb]/10'
-                    : 'border-[#e5e7eb] hover:border-[#111827]/40 dark:border-white/10 dark:hover:border-white/30'
+                    : 'border-[#d1d5db] bg-white hover:border-[#111827]/40 dark:border-white/20 dark:bg-[#111827] dark:hover:border-white/40'
+                } ${
+                  currentWilaya && !hasPrice
+                    ? 'cursor-not-allowed opacity-60'
+                    : 'cursor-pointer'
                 }`}
               >
                 {isSelected && (
@@ -226,23 +234,23 @@ function CheckoutForm({
                     >
                       <Icon size={18} />
                     </div>
-                    <p className="text-sm font-semibold text-[#111827] dark:text-white">
+                    <p className={`text-sm font-semibold ${isSelected ? 'text-[#111827] dark:text-white' : 'text-[#111827] dark:text-white'}`}>
                       {option.title}
                     </p>
                   </div>
 
-                  {price !== null ? (
+                  {hasPrice ? (
                     <span className={`shrink-0 text-sm font-bold ${isSelected ? 'text-[#2563eb]' : 'text-[#111827] dark:text-white'}`}>
                       {formatPrice(price)}
                     </span>
                   ) : (
                     <span className="shrink-0 text-xs font-medium text-[#9ca3af] dark:text-white/40">
-                      Select wilaya
+                      {currentWilaya ? 'Unavailable' : 'Select wilaya'}
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs leading-relaxed text-[#374151] dark:text-white/60">
+                <p className="text-xs leading-relaxed text-[#4b5563] dark:text-white/70">
                   {option.description}
                 </p>
               </button>
@@ -250,14 +258,24 @@ function CheckoutForm({
           })}
         </div>
 
-        {errors.deliveryType && (
-          <p className="text-xs font-medium text-red-500">{errors.deliveryType.message}</p>
+        {!currentDeliveryType && (
+          <p className="text-xs leading-relaxed text-[#4b5563] dark:text-white/60">
+            Choose a delivery method now, or leave it unselected. The delivery fee will be confirmed before dispatch.
+          </p>
         )}
       </div>
 
       {!hideSubmitButton && (
-        <Button type="submit" variant="primary" size="lg" fullWidth isLoading={isLoading} className="mt-2">
-          Continue to Confirm Order
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          fullWidth
+          isLoading={isLoading}
+          disabled={submitDisabled}
+          className="mt-2"
+        >
+          {submitLabel}
         </Button>
       )}
     </form>

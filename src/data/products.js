@@ -13,7 +13,7 @@ export const products = [
     reviewsCount: 124,
     stock: 32,
     description:
-      'A premium heavyweight oversized tee crafted from 240gsm combed cotton. Designed for a relaxed, structured silhouette with reinforced stitching for everyday durability.',
+      'An easy-to-wear oversized tee made from heavyweight 240gsm combed cotton. Its relaxed, structured fit and reinforced seams make it a dependable choice for everyday outfits.',
     features: [
       '240gsm heavyweight combed cotton',
       'Oversized, drop-shoulder fit',
@@ -49,7 +49,7 @@ export const products = [
     reviewsCount: 58,
     stock: 14,
     description:
-      'A streamlined track jacket built for transitional weather. Matte finish shell with a soft brushed interior and a tailored, non-boxy cut.',
+      'Layer up in a clean, streamlined track jacket designed for changing weather. A matte, water-resistant shell, soft brushed lining and regular fit keep the look simple and comfortable.',
     features: [
       'Water-resistant matte shell',
       'Brushed fleece interior lining',
@@ -84,7 +84,7 @@ export const products = [
     reviewsCount: 91,
     stock: 0,
     description:
-      'Utility-inspired cargo pants with a tapered leg and structured drape. Multiple functional pockets without sacrificing a clean silhouette.',
+      'Bring practical utility to your everyday rotation with tapered cargo pants in structured cotton twill. Six functional pockets and adjustable cuffs add useful details while keeping the silhouette clean.',
     features: [
       'Tapered utility fit',
       '6-pocket construction',
@@ -119,7 +119,7 @@ export const products = [
     reviewsCount: 203,
     stock: 47,
     description:
-      'Our signature hoodie in a heavyweight 380gsm fleece. Boxy fit, dropped shoulders, and a soft-touch interior for everyday luxury.',
+      'A heavyweight 380gsm fleece hoodie with a relaxed, boxy shape and dropped shoulders. The soft brushed interior, ribbed edges and classic kangaroo pocket make it an easy everyday layer.',
     features: [
       '380gsm brushed fleece',
       'Boxy, dropped-shoulder fit',
@@ -156,7 +156,7 @@ export const products = [
     reviewsCount: 37,
     stock: 9,
     description:
-      'A clean, low-profile sneaker with a premium leather upper and a minimal outsole. Built for versatility between streetwear and smart-casual.',
+      'A low-profile leather sneaker with a clean shape that pairs easily with casual and smarter everyday looks. A cushioned midsole, grippy rubber outsole and reinforced heel add comfort and support.',
     features: [
       'Full-grain leather upper',
       'Cushioned EVA midsole',
@@ -191,7 +191,7 @@ export const products = [
     reviewsCount: 21,
     stock: 60,
     description:
-      'A structured 6-panel cap with an embroidered logo and adjustable strap. The finishing touch to any minimalist fit.',
+      'Finish your everyday look with a structured six-panel cap and embroidered front logo. The adjustable strap offers a comfortable fit, with a versatile design that pairs easily with your wardrobe.',
     features: [
       'Structured 6-panel construction',
       'Embroidered front logo',
