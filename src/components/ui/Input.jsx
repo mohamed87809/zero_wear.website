@@ -26,7 +26,7 @@ const Input = forwardRef(
             className="text-sm font-medium text-[#111827] dark:text-white"
           >
             {label}
-            {required && <span className="ml-0.5 text-red-500">*</span>}
+            {required && <span className="mr-0.5 text-red-500">*</span>}
           </label>
         )}
 

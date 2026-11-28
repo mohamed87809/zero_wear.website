@@ -36,7 +36,13 @@ function ProductDetails() {
   const [buyNowState, setBuyNowState] = useState({ productId: null, item: null });
   const [deliveryState, setDeliveryState] = useState({
     productId: null,
-    info: { wilaya: '', deliveryType: '' },
+    info: {
+      wilaya: '',
+      wilayaCode: '',
+      commune: '',
+      deliveryType: '',
+      isLocationValid: false,
+    },
   });
   const { placeOrderNow, isPlacing, error } = usePlaceOrder();
   const viewedProductId = useRef(null);
@@ -45,7 +51,13 @@ function ProductDetails() {
   const buyNowItem = buyNowState.productId === id ? buyNowState.item : null;
   const deliveryInfo = deliveryState.productId === id
     ? deliveryState.info
-    : { wilaya: '', deliveryType: '' };
+    : {
+        wilaya: '',
+        wilayaCode: '',
+        commune: '',
+        deliveryType: '',
+        isLocationValid: false,
+      };
 
   useEffect(() => {
     if (!product || viewedProductId.current === product.id) return;
@@ -135,7 +147,9 @@ function ProductDetails() {
       <section
         id="order-form"
         ref={checkoutRef}
-        className="mt-14 scroll-mt-24 border-t border-[#e5e7eb] pt-10 dark:border-white/10 sm:mt-16 sm:pt-12"
+        lang="ar"
+        dir="rtl"
+        className="mt-14 scroll-mt-24 border-t border-[#e5e7eb] pt-10 text-right dark:border-white/10 sm:mt-16 sm:pt-12"
         aria-labelledby="product-checkout-title"
       >
         <div className="mb-7">
@@ -143,10 +157,10 @@ function ProductDetails() {
             id="product-checkout-title"
             className="text-2xl font-bold tracking-tight text-[#111827] dark:text-white sm:text-3xl"
           >
-            Order this product
+            اطلب هذا المنتج
           </h2>
           <p className="mt-2 text-sm text-[#374151] dark:text-white/60">
-            Enter your delivery details to place your order.
+            أدخل بيانات التوصيل لإرسال طلبك.
           </p>
         </div>
 
@@ -166,10 +180,12 @@ function ProductDetails() {
               onValidSubmit={handleValidSubmit}
               onDeliveryChange={handleDeliveryChange}
               isSubmittingOrder={isPlacing}
-              submitLabel="Confirm Order"
+              submitLabel="تأكيد الطلب"
+              items={buyNowItem ? [buyNowItem] : []}
               submitDisabled={
                 !hasValidBuyNowItem ||
                 isPlacing ||
+                !deliveryInfo.isLocationValid ||
                 Boolean(deliveryInfo.deliveryType && !shippingInfo)
               }
             />
@@ -189,9 +205,9 @@ function ProductDetails() {
                 hoverEffect={false}
                 className="text-sm leading-relaxed text-[#374151] dark:text-white/60"
               >
-                Select your size, color, and quantity above, then choose{' '}
-                <strong className="text-[#111827] dark:text-white">Buy Now</strong>{' '}
-                to prepare the order summary.
+                اختر المقاس واللون والكمية أعلاه، ثم اضغط{' '}
+                <strong className="text-[#111827] dark:text-white">اشترِ الآن</strong>{' '}
+                لإعداد ملخص الطلب.
               </Card>
             )}
           </div>

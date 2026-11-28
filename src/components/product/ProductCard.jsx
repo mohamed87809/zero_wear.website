@@ -15,6 +15,7 @@ import {
   selectIsInWishlist,
 } from '../../redux/features/wishlistSlice.js';
 import { openModal } from '../../redux/features/uiSlice.js';
+import { getProductDeliverySettings } from '../../utils/deliverySettings.js';
 import {
   buildMetaContentIds,
   buildMetaContents,
@@ -62,6 +63,7 @@ function ProductCard({ product }) {
       size: product.sizes?.[0] ?? 'One Size',
       color: product.colors?.[0]?.name ?? 'Default',
       quantity: 1,
+      ...getProductDeliverySettings(product),
     };
     dispatch(addToCart(item));
     trackMetaEvent('AddToCart', {

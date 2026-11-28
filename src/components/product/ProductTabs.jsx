@@ -5,12 +5,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Truck, MapPin, Clock, RotateCcw, Info } from 'lucide-react';
 
 const tabs = [
+  { id: 'description', label: 'Description' },
   { id: 'features', label: 'Features' },
   { id: 'delivery', label: 'Delivery Info' },
 ];
 
 function ProductTabs({ product }) {
-  const [activeTab, setActiveTab] = useState('features');
+  const [activeTab, setActiveTab] = useState('description');
 
   return (
     <div className="flex flex-col gap-6">
@@ -41,6 +42,20 @@ function ProductTabs({ product }) {
 
       {/* Tab content */}
       <AnimatePresence mode="wait">
+        {activeTab === 'description' && (
+          <motion.div
+            key="description"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+          >
+            <p className="text-sm leading-relaxed text-[#374151] dark:text-white/70 sm:text-base">
+              {product.description}
+            </p>
+          </motion.div>
+        )}
+
         {activeTab === 'features' && (
           <motion.div
             key="features"

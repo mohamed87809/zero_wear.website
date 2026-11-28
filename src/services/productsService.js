@@ -21,6 +21,8 @@ import {
 } from 'firebase/firestore';
 
 import { db , auth } from '../firebase/firebase.js';
+import { normalizeProductDescription } from '../utils/productDescription.js';
+import { getProductDeliverySettings } from '../utils/deliverySettings.js';
 
 const PRODUCTS_COLLECTION = 'products';
 
@@ -29,10 +31,15 @@ const PRODUCTS_COLLECTION = 'products';
  */
 export async function getProducts() {
   const snapshot = await getDocs(collection(db, PRODUCTS_COLLECTION));
-  return snapshot.docs.map((docSnap) => ({
-    id: docSnap.id,
-    ...docSnap.data(),
-  }));
+  return snapshot.docs.map((docSnap) => {
+    const product = docSnap.data();
+    return {
+      id: docSnap.id,
+      ...product,
+      description: normalizeProductDescription(product.description),
+      ...getProductDeliverySettings(product),
+    };
+  });
 }
 
 /**
@@ -45,7 +52,13 @@ export async function getProduct(id) {
 
   if (!docSnap.exists()) return null;
 
-  return { id: docSnap.id, ...docSnap.data() };
+  const product = docSnap.data();
+  return {
+    id: docSnap.id,
+    ...product,
+    description: normalizeProductDescription(product.description),
+    ...getProductDeliverySettings(product),
+  };
 }
 
 /**
@@ -64,6 +77,8 @@ export async function createProduct(productData) {
     sizes: [],
     colors: [],
     ...productData,
+    description: normalizeProductDescription(productData.description),
+    ...getProductDeliverySettings(productData),
   };
 
   const docRef = await addDoc(collection(db, PRODUCTS_COLLECTION), payload);
@@ -75,7 +90,21 @@ export async function createProduct(productData) {
  */
 export async function updateProduct(id, updates) {
   const docRef = doc(db, PRODUCTS_COLLECTION, id);
-  await updateDoc(docRef, updates);
+  const normalizedUpdates = { ...updates };
+  if ('description' in normalizedUpdates) {
+    normalizedUpdates.description = normalizeProductDescription(
+      normalizedUpdates.description
+    );
+  }
+  if ('showDeliveryPrice' in normalizedUpdates) {
+    normalizedUpdates.showDeliveryPrice =
+      normalizedUpdates.showDeliveryPrice ?? true;
+  }
+  if ('includeDeliveryInTotal' in normalizedUpdates) {
+    normalizedUpdates.includeDeliveryInTotal =
+      normalizedUpdates.includeDeliveryInTotal ?? true;
+  }
+  await updateDoc(docRef, normalizedUpdates);
   return getProduct(id);
 }
 

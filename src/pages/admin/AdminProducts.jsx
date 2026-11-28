@@ -22,6 +22,7 @@ import {
   selectProductsError,
 } from '../../redux/features/productsSlice.js';
 import { getColorHex } from '../../utils/colorMap.js';
+import { normalizeProductDescription } from '../../utils/productDescription.js';
 
 function formatPrice(value) {
   return `${(value || 0).toLocaleString('en-US')} DZD`;
@@ -38,6 +39,8 @@ const emptyFormState = {
   colors: '',
   images: [],
   showStock: true,
+  showDeliveryPrice: true,
+  includeDeliveryInTotal: true,
 };
 
 function productToFormState(product) {
@@ -47,11 +50,13 @@ function productToFormState(product) {
     price: product.price ?? '',
     oldPrice: product.oldPrice ?? '',
     stock: product.stock ?? '',
-    description: product.description || '',
+    description: normalizeProductDescription(product.description),
     sizes: (product.sizes || []).join(', '),
     colors: (product.colors || []).map((c) => c.name || c).join(', '),
     images: product.images || [],
     showStock: product.showStock !== false,
+    showDeliveryPrice: product.showDeliveryPrice ?? true,
+    includeDeliveryInTotal: product.includeDeliveryInTotal ?? true,
   };
 }
 
@@ -101,7 +106,7 @@ function ProductFormModal({ isOpen, onClose, editingProduct }) {
       price: Number(form.price) || 0,
       oldPrice: form.oldPrice ? Number(form.oldPrice) : null,
       stock: Number(form.stock) || 0,
-      description: form.description.trim(),
+      description: normalizeProductDescription(form.description),
       sizes: form.sizes
         .split(',')
         .map((s) => s.trim())
@@ -113,6 +118,8 @@ function ProductFormModal({ isOpen, onClose, editingProduct }) {
         .map((name) => ({ name, hex: getColorHex(name) })),
       images: form.images,
       showStock: form.showStock,
+      showDeliveryPrice: form.showDeliveryPrice,
+      includeDeliveryInTotal: form.includeDeliveryInTotal,
     };
 
     setIsSaving(true);
@@ -248,6 +255,49 @@ function ProductFormModal({ isOpen, onClose, editingProduct }) {
             customers on this product's page.
           </p>
         </div>
+
+        <section className="flex flex-col gap-4 rounded-2xl border border-[#e5e7eb] p-4 dark:border-white/10">
+          <div>
+            <h3 className="text-sm font-semibold text-[#111827] dark:text-white">
+              Delivery Price Settings
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-[#4b5563] dark:text-white/60">
+              These settings apply only to this product. Cart delivery is
+              calculated once per order and is never charged twice.
+            </p>
+          </div>
+          {[
+            {
+              field: 'showDeliveryPrice',
+              label: 'Show delivery fee to customer',
+              detail: 'Show the delivery fee as a separate checkout line.',
+            },
+            {
+              field: 'includeDeliveryInTotal',
+              label: 'Include delivery fee in displayed total',
+              detail: 'When off, the displayed order total excludes delivery.',
+            },
+          ].map(({ field, label, detail }) => (
+            <label key={field} className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                checked={form[field]}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, [field]: event.target.checked }))
+                }
+                className="mt-0.5 h-4 w-4 rounded border-[#9ca3af] accent-[#2563eb] focus:ring-2 focus:ring-[#2563eb]"
+              />
+              <span>
+                <span className="block text-sm font-medium text-[#111827] dark:text-white">
+                  {label}
+                </span>
+                <span className="mt-0.5 block text-xs text-[#4b5563] dark:text-white/60">
+                  {detail}
+                </span>
+              </span>
+            </label>
+          ))}
+        </section>
 
         {formError && (
           <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">

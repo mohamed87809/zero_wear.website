@@ -12,6 +12,7 @@ import {
 } from '../../redux/features/wishlistSlice.js';
 import { showToast } from '../../redux/features/uiSlice.js';
 import { getColorHex } from '../../utils/colorMap.js';
+import { getProductDeliverySettings } from '../../utils/deliverySettings.js';
 import {
   buildMetaContentIds,
   buildMetaContents,
@@ -54,7 +55,8 @@ function ProductInfo({ product, onBuyNow, onSelectionChange }) {
     size: selectedSize ?? 'One Size',
     color: selectedColor ?? 'Default',
     quantity,
-  }), [product.id, product.name, product.price, image, selectedSize, selectedColor, quantity]);
+    ...getProductDeliverySettings(product),
+  }), [product, image, selectedSize, selectedColor, quantity]);
 
   useEffect(() => {
     onSelectionChange?.(buildCartPayload());
@@ -156,12 +158,6 @@ function ProductInfo({ product, onBuyNow, onSelectionChange }) {
           </>
         )}
       </div>
-
-      {product.description && (
-        <p className="max-w-prose text-sm leading-6 text-[#4b5563] dark:text-white/70 sm:text-base">
-          {product.description}
-        </p>
-      )}
 
       {/* Stock status */}
       {showStockInfo && (

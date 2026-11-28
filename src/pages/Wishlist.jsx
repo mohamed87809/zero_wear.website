@@ -12,6 +12,7 @@ import {
   toggleWishlist,
 } from '../redux/features/wishlistSlice.js';
 import { addToCart } from '../redux/features/cartSlice.js';
+import { getProductDeliverySettings } from '../utils/deliverySettings.js';
 import {
   buildMetaContentIds,
   buildMetaContents,
@@ -25,6 +26,7 @@ function formatPrice(value) {
 function Wishlist() {
   const dispatch = useDispatch();
   const items = useSelector(selectWishlistItems);
+  const products = useSelector((state) => state.products.items);
 
   const handleRemove = (item) => {
     dispatch(toggleWishlist(item));
@@ -39,6 +41,9 @@ function Wishlist() {
       size: 'One Size',
       color: 'Default',
       quantity: 1,
+      ...getProductDeliverySettings(
+        products.find((product) => product.id === item.id) || item
+      ),
     };
     dispatch(addToCart(cartItem));
     trackMetaEvent('AddToCart', {

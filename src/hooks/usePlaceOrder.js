@@ -12,6 +12,11 @@ import { placeOrder } from '../redux/features/ordersSlice.js';
 import { createOrder } from '../services/ordersService.js';
 import { calculateShipping } from '../utils/shippingHelpers.js';
 import {
+  applyProductDeliverySettings,
+  getOrderDeliverySettings,
+  getOrderTotals,
+} from '../utils/deliverySettings.js';
+import {
   buildMetaContentIds,
   buildMetaContents,
   trackMetaEvent,
@@ -21,21 +26,23 @@ export function usePlaceOrder() {
   const dispatch = useDispatch();
   const cartItems = useSelector(selectCartItems);
   const cartSubtotal = useSelector(selectCartTotal);
+  const products = useSelector((state) => state.products.items);
 
   const [isPlacing, setIsPlacing] = useState(false);
   const [error, setError] = useState('');
   const hasSubmittedRef = useRef(false);
 
   const placeOrderNow = async (customerInfo, itemsToOrder = cartItems) => {
+    const orderItems = applyProductDeliverySettings(itemsToOrder, products);
     if (hasSubmittedRef.current) {
       return { success: false };
     }
-    if (!Array.isArray(itemsToOrder) || itemsToOrder.length === 0) {
-      setError('There are no items to order.');
+    if (!Array.isArray(orderItems) || orderItems.length === 0) {
+      setError('لا توجد منتجات في الطلب.');
       return { success: false };
     }
     if (
-      itemsToOrder.some(
+      orderItems.some(
         (item) =>
           !Number.isInteger(item.quantity) ||
           item.quantity < 1 ||
@@ -43,7 +50,7 @@ export function usePlaceOrder() {
           item.price <= 0
       )
     ) {
-      setError('The order contains an invalid product quantity or price.');
+      setError('يتضمن الطلب كمية أو سعراً غير صالح.');
       return { success: false };
     }
 
@@ -52,7 +59,7 @@ export function usePlaceOrder() {
       ? calculateShipping(customerInfo.wilaya, deliveryType)
       : null;
     if (deliveryType && !shipping) {
-      setError('Please select a valid wilaya and delivery method.');
+      setError('يرجى اختيار ولاية وطريقة توصيل صالحتين.');
       return { success: false };
     }
 
@@ -60,40 +67,58 @@ export function usePlaceOrder() {
     setError('');
     setIsPlacing(true);
 
-    const subtotal = itemsToOrder.reduce(
+    const subtotal = orderItems.reduce(
       (sum, item) => sum + item.price * item.quantity,
       0
     );
     const shippingFee = shipping?.fee ?? null;
-    const grandTotal = shipping ? subtotal + shippingFee : null;
+    const deliverySettings = getOrderDeliverySettings(orderItems);
+    const totals = getOrderTotals(
+      subtotal,
+      shippingFee,
+      deliverySettings.includeDeliveryInTotal
+    );
+    const grandTotal = shipping ? totals.displayedOrderTotal : null;
+    const customerPayableTotal = totals.customerPayableTotal;
 
     try {
       const createdOrder = await createOrder({
-        items: itemsToOrder,
+        items: orderItems,
         customerInfo,
-        total: grandTotal ?? subtotal,
+        total: customerPayableTotal ?? subtotal,
+        productSubtotal: subtotal,
+        displayedOrderTotal: totals.displayedOrderTotal,
+        customerPayableTotal,
+        showDeliveryPrice: deliverySettings.showDeliveryPrice,
+        includeDeliveryInTotal: deliverySettings.includeDeliveryInTotal,
         deliveryType,
         shippingFee,
         estimatedDeliveryDays: shipping?.days ?? null,
         grandTotal,
         wilaya: customerInfo.wilaya,
+        wilayaCode: customerInfo.wilayaCode,
         commune: customerInfo.commune,
       });
 
       trackMetaEvent('Purchase', {
-        content_ids: buildMetaContentIds(itemsToOrder),
+        content_ids: buildMetaContentIds(orderItems),
         content_type: 'product',
-        contents: buildMetaContents(itemsToOrder),
-        value: grandTotal ?? subtotal,
+        contents: buildMetaContents(orderItems),
+        value: customerPayableTotal ?? subtotal,
         currency: 'DZD',
-        num_items: itemsToOrder.reduce((count, item) => count + item.quantity, 0),
+        num_items: orderItems.reduce((count, item) => count + item.quantity, 0),
       });
 
       dispatch(placeOrder({
         id: createdOrder.id,
-        items: itemsToOrder,
+        items: orderItems,
         customerInfo,
-        total: grandTotal ?? subtotal,
+        total: customerPayableTotal ?? subtotal,
+        productSubtotal: subtotal,
+        displayedOrderTotal: totals.displayedOrderTotal,
+        customerPayableTotal,
+        showDeliveryPrice: deliverySettings.showDeliveryPrice,
+        includeDeliveryInTotal: deliverySettings.includeDeliveryInTotal,
         shippingFee,
         deliveryType,
         estimatedDeliveryDays: shipping?.days ?? null,
@@ -105,7 +130,7 @@ export function usePlaceOrder() {
       return { success: true, order: createdOrder };
     } catch (err) {
       hasSubmittedRef.current = false;
-      setError(err?.message || 'Failed to place your order. Please try again.');
+      setError(err?.message || 'تعذر إرسال الطلب. يرجى المحاولة مجدداً.');
       return { success: false };
     } finally {
       setIsPlacing(false);

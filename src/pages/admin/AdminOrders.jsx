@@ -8,6 +8,7 @@ import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import Loading, { Spinner } from '../../components/ui/Loading.jsx';
+import { getWilayaByRateKey } from '../../data/algerianWilayas.js';
 
 import {
   getOrders,
@@ -365,7 +366,12 @@ function AdminOrders() {
                     : 'Delivery method to be confirmed'}
               </p>
               <p className="text-sm text-[#374151]">
-                {viewingOrder.commune}, {viewingOrder.wilaya}
+                {viewingOrder.commune},{' '}
+                {viewingOrder.wilayaCode
+                  ? `${viewingOrder.wilayaCode} - ${getWilayaByRateKey(viewingOrder.wilaya)?.name || viewingOrder.wilaya}`
+                  : getWilayaByRateKey(viewingOrder.wilaya)
+                    ? `${getWilayaByRateKey(viewingOrder.wilaya).code} - ${getWilayaByRateKey(viewingOrder.wilaya).name}`
+                    : viewingOrder.wilaya}
               </p>
             </div>
 
@@ -397,19 +403,66 @@ function AdminOrders() {
               ))}
             </div>
 
-            <div className="flex items-center justify-between border-t border-[#e5e7eb] pt-4">
-              <span className="text-base font-semibold text-[#111827]">
-                {viewingOrder.shippingFee == null ? 'Subtotal (delivery excluded)' : 'Order Total'}
-              </span>
-              <span className="text-lg font-bold text-[#111827]">
-                {formatPrice(viewingOrder.total)}
-              </span>
-            </div>
-            {viewingOrder.shippingFee == null && (
-              <p className="text-xs text-[#4b5563]">
-                Delivery fee is to be confirmed before dispatch.
-              </p>
-            )}
+            {(() => {
+              const productSubtotal =
+                viewingOrder.productSubtotal ??
+                (viewingOrder.shippingFee != null
+                  ? (viewingOrder.grandTotal ?? viewingOrder.total) - viewingOrder.shippingFee
+                  : viewingOrder.total);
+              const showDeliveryPrice = viewingOrder.showDeliveryPrice ?? true;
+              const includeDeliveryInTotal = viewingOrder.includeDeliveryInTotal ?? true;
+              const displayedOrderTotal =
+                viewingOrder.displayedOrderTotal ??
+                viewingOrder.grandTotal ??
+                productSubtotal;
+              const customerPayableTotal =
+                viewingOrder.customerPayableTotal ??
+                (viewingOrder.shippingFee == null
+                  ? null
+                  : viewingOrder.total ?? viewingOrder.grandTotal);
+
+              return (
+                <div className="flex flex-col gap-2 border-t border-[#e5e7eb] pt-4 text-sm">
+                  <div className="flex justify-between gap-4">
+                    <span className="text-[#374151]">Product subtotal</span>
+                    <span className="font-medium text-[#111827]">{formatPrice(productSubtotal)}</span>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-[#374151]">Actual delivery fee</span>
+                    <span className="font-medium text-[#111827]">
+                      {viewingOrder.shippingFee == null
+                        ? 'To be confirmed'
+                        : formatPrice(viewingOrder.shippingFee)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-[#374151]">Delivery fee shown to customer</span>
+                    <span className="font-medium text-[#111827]">{showDeliveryPrice ? 'Yes' : 'No'}</span>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-[#374151]">Delivery included in displayed total</span>
+                    <span className="font-medium text-[#111827]">{includeDeliveryInTotal ? 'Yes' : 'No'}</span>
+                  </div>
+                  <div className="mt-1 flex justify-between gap-4 border-t border-[#e5e7eb] pt-3">
+                    <span className="font-semibold text-[#111827]">Displayed order total</span>
+                    <span className="font-bold text-[#111827]">{formatPrice(displayedOrderTotal)}</span>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <span className="font-semibold text-[#111827]">Final amount customer is expected to pay</span>
+                    <span className="font-bold text-[#111827]">
+                      {customerPayableTotal == null
+                        ? 'To be confirmed'
+                        : formatPrice(customerPayableTotal)}
+                    </span>
+                  </div>
+                  {viewingOrder.shippingFee == null && (
+                    <p className="text-xs text-[#4b5563]">
+                      Delivery fee is to be confirmed before dispatch.
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
 
             <Button variant="outline" onClick={() => setViewingOrder(null)}>
               Close

@@ -27,15 +27,36 @@ const cartSlice = createSlice({
   initialState,
   reducers: {
     addToCart: (state, action) => {
-      const { id, name, price, image, size, color, quantity = 1 } =
-        action.payload;
+      const {
+        id,
+        name,
+        price,
+        image,
+        size,
+        color,
+        quantity = 1,
+        showDeliveryPrice = true,
+        includeDeliveryInTotal = true,
+      } = action.payload;
 
       const existingIndex = findLineItemIndex(state.items, { id, size, color });
 
       if (existingIndex !== -1) {
         state.items[existingIndex].quantity += quantity;
+        state.items[existingIndex].showDeliveryPrice = showDeliveryPrice;
+        state.items[existingIndex].includeDeliveryInTotal = includeDeliveryInTotal;
       } else {
-        state.items.push({ id, name, price, image, size, color, quantity });
+        state.items.push({
+          id,
+          name,
+          price,
+          image,
+          size,
+          color,
+          quantity,
+          showDeliveryPrice,
+          includeDeliveryInTotal,
+        });
       }
     },
     removeFromCart: (state, action) => {

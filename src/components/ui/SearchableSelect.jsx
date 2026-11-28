@@ -11,6 +11,7 @@ function SearchableSelect({
   required = false,
   placeholder = 'Search...',
   emptyMessage = 'No results found',
+  searchPlaceholder = 'Type to search...',
   options, // array of strings
   value,
   onChange,
@@ -61,7 +62,7 @@ function SearchableSelect({
       {label && (
         <label htmlFor={selectId} className="text-sm font-medium text-[#111827] dark:text-white">
           {label}
-          {required && <span className="ml-0.5 text-red-500">*</span>}
+          {required && <span className="mr-0.5 text-red-500">*</span>}
         </label>
       )}
 
@@ -74,7 +75,7 @@ function SearchableSelect({
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         aria-controls={optionsId}
-        className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-offset-1 dark:focus-visible:ring-offset-[#0b0b0f] ${
+        className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-right text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-offset-1 dark:focus-visible:ring-offset-[#0b0b0f] ${
           disabled
             ? 'cursor-not-allowed border-[#d1d5db] bg-[#f3f4f6] opacity-80 dark:border-white/10 dark:bg-[#1f2937]'
             : 'cursor-pointer bg-white dark:bg-[#111827]'
@@ -84,7 +85,7 @@ function SearchableSelect({
             : 'border-[#d1d5db] dark:border-white/20'
         }`}
       >
-        <span className={disabled ? 'text-[#6b7280] dark:text-white/50' : value ? 'text-[#111827] dark:text-white' : 'text-[#6b7280] dark:text-white/50'}>
+        <span dir={value ? 'ltr' : undefined} className={disabled ? 'text-[#6b7280] dark:text-white/50' : value ? 'text-left text-[#111827] dark:text-white' : 'text-[#6b7280] dark:text-white/50'}>
           {value || placeholder}
         </span>
         <ChevronDown
@@ -106,8 +107,8 @@ function SearchableSelect({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Type to search..."
-              className="w-full bg-transparent text-sm text-[#111827] placeholder:text-[#6b7280] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] dark:text-white dark:placeholder:text-white/40"
+              placeholder={searchPlaceholder}
+              className="w-full bg-transparent text-right text-sm text-[#111827] placeholder:text-[#6b7280] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] dark:text-white dark:placeholder:text-white/40"
             />
           </div>
 
@@ -122,6 +123,7 @@ function SearchableSelect({
                   onClick={() => handleSelect(option)}
                   role="option"
                   aria-selected={option === value}
+                  dir="ltr"
                   className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm text-[#111827] transition-colors hover:bg-[#f3f4f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563eb] dark:text-white dark:hover:bg-white/10"
                 >
                   {option}

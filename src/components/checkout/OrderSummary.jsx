@@ -8,10 +8,15 @@ import Card from '../ui/Card.jsx';
 import Button from '../ui/Button.jsx';
 import { selectCartItems, selectCartTotal } from '../../redux/features/cartSlice.js';
 import { formatPrice, formatDeliveryEstimate } from '../../utils/shippingHelpers.js';
+import {
+  applyProductDeliverySettings,
+  getOrderDeliverySettings,
+  getOrderTotals,
+} from '../../utils/deliverySettings.js';
 
 const deliveryLabels = {
-  home: 'Home Delivery',
-  pickup: 'Pickup Point / Stop Desk',
+  home: 'توصيل إلى المنزل',
+  pickup: 'نقطة استلام',
 };
 
 function OrderSummary({
@@ -23,36 +28,43 @@ function OrderSummary({
 }) {
   const storedCartItems = useSelector(selectCartItems);
   const storedSubtotal = useSelector(selectCartTotal);
-  const cartItems = itemsOverride ?? storedCartItems;
+  const products = useSelector((state) => state.products.items);
+  const cartItems = applyProductDeliverySettings(itemsOverride ?? storedCartItems, products);
   const subtotal = subtotalOverride ?? storedSubtotal;
 
   const shippingFee = Number.isFinite(shippingInfo?.fee) ? shippingInfo.fee : null;
-  const grandTotal = shippingFee !== null ? subtotal + shippingFee : null;
-  const shippingLabel = deliveryLabels[deliveryType] || 'Shipping';
+  const deliverySettings = getOrderDeliverySettings(cartItems);
+  const totals = getOrderTotals(
+    subtotal,
+    shippingFee,
+    deliverySettings.includeDeliveryInTotal
+  );
+  const grandTotal = shippingFee !== null ? totals.displayedOrderTotal : null;
+  const shippingLabel = deliveryLabels[deliveryType] || 'التوصيل';
 
   if (cartItems.length === 0) {
     return (
-      <Card padding="lg" hoverEffect={false} className="flex flex-col items-center gap-4 text-center">
+      <Card lang="ar" dir="rtl" padding="lg" hoverEffect={false} className="flex flex-col items-center gap-4 text-center">
         <PackageX size={36} className="text-[#374151]/40 dark:text-white/30" />
         <div>
           <p className="text-base font-semibold text-[#111827] dark:text-white">
-            Your cart is empty
+            سلة التسوق فارغة
           </p>
           <p className="mt-1 text-sm text-[#374151] dark:text-white/60">
-            Add some products before proceeding to checkout.
+            أضف منتجات قبل متابعة إتمام الطلب.
           </p>
         </div>
         <Link to="/products">
-          <Button variant="primary">Browse Products</Button>
+          <Button variant="primary">تصفح المنتجات</Button>
         </Link>
       </Card>
     );
   }
 
   return (
-    <Card padding={compact ? 'md' : 'lg'} hoverEffect={false} className="flex flex-col gap-6">
+    <Card lang="ar" dir="rtl" padding={compact ? 'md' : 'lg'} hoverEffect={false} className="flex flex-col gap-6 text-right">
       {!compact && (
-        <h2 className="text-lg font-semibold text-[#111827] dark:text-white">Order Summary</h2>
+        <h2 className="text-lg font-semibold text-[#111827] dark:text-white">ملخص الطلب</h2>
       )}
 
       <div className="flex flex-col gap-4">
@@ -66,7 +78,7 @@ function OrderSummary({
                 {item.name}
               </p>
               <p className="text-xs text-[#374151]/70 dark:text-white/50">
-                {item.size} · {item.color} · Qty {item.quantity}
+                {item.size} · {item.color} · الكمية {item.quantity}
               </p>
             </div>
             <p className="shrink-0 text-sm font-semibold text-[#111827] dark:text-white">
@@ -78,28 +90,37 @@ function OrderSummary({
 
       <div className="flex flex-col gap-2 border-t border-[#e5e7eb] pt-4 dark:border-white/10">
         <div className="flex items-center justify-between text-sm">
-          <span className="text-[#374151] dark:text-white/70">Subtotal</span>
+          <span className="text-[#374151] dark:text-white/70">المجموع الفرعي</span>
           <span className="font-medium text-[#111827] dark:text-white">
             {formatPrice(subtotal)}
           </span>
         </div>
 
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-[#374151] dark:text-white/70">{shippingLabel}</span>
-          <span className="font-medium text-[#111827] dark:text-white">
-            {shippingFee !== null
-              ? formatPrice(shippingFee)
-              : deliveryType
-                ? 'Rate unavailable'
-                : 'To be confirmed'}
-          </span>
-        </div>
+        {deliverySettings.showDeliveryPrice && (
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-[#374151] dark:text-white/70">{shippingLabel}</span>
+            <span className="font-medium text-[#111827] dark:text-white">
+              {shippingFee !== null
+                ? formatPrice(shippingFee)
+                : deliveryType
+                  ? 'السعر غير متاح'
+                  : 'يُحدد لاحقاً'}
+            </span>
+          </div>
+        )}
+        {!deliverySettings.showDeliveryPrice &&
+          deliverySettings.includeDeliveryInTotal &&
+          shippingFee !== null && (
+            <p className="text-sm font-medium text-[#374151] dark:text-white/70">
+              التوصيل مشمول في المجموع
+            </p>
+          )}
 
         {shippingInfo?.days && (
           <div className="flex items-center justify-between text-sm">
             <span className="flex items-center gap-1.5 text-[#374151] dark:text-white/70">
               <Truck size={14} />
-              Estimated Delivery
+              التوصيل المتوقع
             </span>
             <span className="font-medium text-[#111827] dark:text-white">
               {formatDeliveryEstimate(shippingInfo.days)}
@@ -109,17 +130,27 @@ function OrderSummary({
 
         <div className="mt-2 flex items-center justify-between border-t border-[#e5e7eb] pt-3 dark:border-white/10">
           <span className="text-base font-semibold text-[#111827] dark:text-white">
-            {grandTotal !== null ? 'Grand Total' : 'Subtotal (delivery excluded)'}
+            {grandTotal !== null
+              ? deliverySettings.includeDeliveryInTotal
+                ? 'المجموع الإجمالي'
+                : 'المجموع المستحق للمنتجات'
+              : 'المجموع الفرعي (لا يشمل التوصيل)'}
           </span>
           <span className="text-lg font-bold text-[#111827] dark:text-white">
             {formatPrice(grandTotal ?? subtotal)}
           </span>
         </div>
-        {grandTotal === null && (
+        {grandTotal === null ? (
           <p className="text-xs leading-relaxed text-[#4b5563] dark:text-white/60">
-            Delivery fee is not included and will be confirmed before dispatch.
+            لم تُحدد طريقة التوصيل؛ سيتم تأكيد الأجرة قبل الإرسال.
           </p>
-        )}
+        ) : !deliverySettings.includeDeliveryInTotal ? (
+          <p className="text-xs leading-relaxed text-[#4b5563] dark:text-white/60">
+            {deliverySettings.showDeliveryPrice
+              ? 'تُدفع أجرة التوصيل بشكل منفصل.'
+              : 'أجرة التوصيل غير مشمولة في المجموع الظاهر وسيتم تأكيدها بشكل منفصل.'}
+          </p>
+        ) : null}
       </div>
     </Card>
   );

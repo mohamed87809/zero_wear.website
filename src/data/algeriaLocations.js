@@ -4,13 +4,9 @@
 // Consumed by CheckoutForm.jsx (and reusable anywhere else in the app
 // that needs this data, e.g. Admin Dashboard shipping zone tools later).
 //
-// COVERAGE NOTE: Algeria has 1,541 communes across 58 wilayas. This file
-// is populated with verified, accurate commune lists for the wilayas
-// below. Wilayas not yet listed here will automatically fall back to a
-// free-text Commune input in the checkout (see CheckoutForm.jsx) rather
-// than showing an incomplete or empty dropdown — this was a deliberate
-// choice to avoid ever presenting fabricated commune names as real data.
-// Add more wilayas below as their commune lists are verified.
+// Only Constantine has a verified complete list at present. Other listed
+// wilaya arrays are partial; orders must not be accepted without a verified
+// complete list. Checkout never falls back to free-text commune entry.
 
 export const wilayaCommunes = {
   Constantine: [
@@ -162,12 +158,11 @@ export const wilayaCommunes = {
     'Cheurfa',
   ],
 
-  // Add more wilayas here as their communes are verified. Any wilaya not
-  // present in this object automatically falls back to a free-text
-  // Commune input in CheckoutForm.jsx.
+  // Add more wilayas here as their communes are verified.
 };
 
 export const wilayasWithCommuneData = Object.keys(wilayaCommunes);
+export const completeWilayaCommuneData = new Set(['Constantine']);
 
 export function getCommunesForWilaya(wilaya) {
   return wilayaCommunes[wilaya] || [];
@@ -175,6 +170,10 @@ export function getCommunesForWilaya(wilaya) {
 
 export function hasCommuneData(wilaya) {
   return Object.prototype.hasOwnProperty.call(wilayaCommunes, wilaya);
+}
+
+export function hasCompleteCommuneData(wilaya) {
+  return completeWilayaCommuneData.has(wilaya);
 }
 
 export default wilayaCommunes;

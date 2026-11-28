@@ -19,7 +19,13 @@ import {
 function Checkout() {
   const navigate = useNavigate();
   const cartItems = useSelector(selectCartItems);
-  const [deliveryInfo, setDeliveryInfo] = useState({ wilaya: '', deliveryType: '' });
+  const [deliveryInfo, setDeliveryInfo] = useState({
+    wilaya: '',
+    wilayaCode: '',
+    commune: '',
+    deliveryType: '',
+    isLocationValid: false,
+  });
   const hasTrackedCheckout = useRef(false);
 
   const { placeOrderNow, isPlacing, error } = usePlaceOrder();
@@ -49,13 +55,13 @@ function Checkout() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <div lang="ar" dir="rtl" className="mx-auto max-w-7xl px-4 py-10 text-right sm:px-6 sm:py-14 lg:px-8">
       <div className="mb-8 flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight text-[#111827] dark:text-white sm:text-4xl">
-          Checkout
+          إتمام الطلب
         </h1>
         <p className="text-sm text-[#374151] dark:text-white/60">
-          Enter your details to complete your order.
+          أدخل بياناتك لإكمال طلبك.
         </p>
       </div>
 
@@ -73,9 +79,10 @@ function Checkout() {
               onDeliveryChange={handleDeliveryChange}
               isSubmittingOrder={isPlacing}
               submitDisabled={Boolean(
-                deliveryInfo.wilaya &&
-                deliveryInfo.deliveryType &&
-                !shippingInfo
+                (deliveryInfo.wilaya &&
+                  deliveryInfo.deliveryType &&
+                  !shippingInfo) ||
+                  !deliveryInfo.isLocationValid
               )}
             />
           )}

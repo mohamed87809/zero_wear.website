@@ -1,6 +1,6 @@
 // src/components/checkout/BuyNowModal.jsx
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, ChevronDown, CheckCircle2 } from 'lucide-react';
@@ -13,6 +13,11 @@ import { selectActiveModal, closeModal } from '../../redux/features/uiSlice.js';
 import { selectCartItems, selectCartTotal } from '../../redux/features/cartSlice.js';
 import { calculateShipping, formatPrice } from '../../utils/shippingHelpers.js';
 import { usePlaceOrder } from '../../hooks/usePlaceOrder.js';
+import {
+  applyProductDeliverySettings,
+  getOrderDeliverySettings,
+  getOrderTotals,
+} from '../../utils/deliverySettings.js';
 
 const FORM_ID = 'buy-now-checkout-form';
 
@@ -23,6 +28,9 @@ function BuyNowModal() {
 
   const cartItems = useSelector(selectCartItems);
   const subtotal = useSelector(selectCartTotal);
+  const products = useSelector((state) => state.products.items);
+  const orderItems = applyProductDeliverySettings(cartItems, products);
+  const deliverySettings = getOrderDeliverySettings(orderItems);
 
   const [deliveryInfo, setDeliveryInfo] = useState({ wilaya: '', deliveryType: '' });
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
@@ -30,16 +38,39 @@ function BuyNowModal() {
 
   const { placeOrderNow, isPlacing, error } = usePlaceOrder();
 
-  const shippingInfo = calculateShipping(deliveryInfo.wilaya, deliveryInfo.deliveryType);
-  const grandTotal = shippingInfo ? subtotal + shippingInfo.fee : null;
+  const handleClose = useCallback(() => {
+    if (isPlacing) return;
+    setIsSuccess(false);
+    setIsSummaryOpen(false);
+    setDeliveryInfo({
+      wilaya: '',
+      wilayaCode: '',
+      commune: '',
+      deliveryType: '',
+      isLocationValid: false,
+    });
+    dispatch(closeModal());
+  }, [
+    isPlacing,
+    dispatch,
+    setIsSuccess,
+    setIsSummaryOpen,
+    setDeliveryInfo,
+  ]);
 
-  useEffect(() => {
-    if (isOpen) {
-      setIsSuccess(false);
-      setIsSummaryOpen(false);
-      setDeliveryInfo({ wilaya: '', deliveryType: '' });
-    }
-  }, [isOpen]);
+  const shippingInfo = calculateShipping(deliveryInfo.wilaya, deliveryInfo.deliveryType);
+  const totals = getOrderTotals(
+    subtotal,
+    shippingInfo?.fee,
+    deliverySettings.includeDeliveryInTotal
+  );
+  const grandTotal = shippingInfo ? totals.displayedOrderTotal : null;
+  const totalLabel =
+    grandTotal === null
+      ? 'المجموع الفرعي (لا يشمل التوصيل)'
+      : deliverySettings.includeDeliveryInTotal
+        ? 'المجموع الإجمالي'
+        : 'المجموع الفرعي (التوصيل منفصل)';
 
   useEffect(() => {
     if (!isOpen) return;
@@ -52,16 +83,11 @@ function BuyNowModal() {
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && !isPlacing) dispatch(closeModal());
+      if (e.key === 'Escape') handleClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isPlacing, dispatch]);
-
-  const handleClose = () => {
-    if (isPlacing) return;
-    dispatch(closeModal());
-  };
+  }, [isOpen, handleClose]);
 
   const handleValidSubmit = async (data) => {
     const result = await placeOrderNow(data);
@@ -83,6 +109,8 @@ function BuyNowModal() {
           />
 
           <motion.div
+            lang="ar"
+            dir="rtl"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
@@ -92,12 +120,12 @@ function BuyNowModal() {
             {/* Header */}
             <div className="flex items-center justify-between border-b border-[#e5e7eb] px-5 py-4 dark:border-white/10">
               <h2 className="text-base font-semibold text-[#111827] dark:text-white">
-                {isSuccess ? 'Order Confirmed' : 'Complete Your Order'}
+                {isSuccess ? 'تم تأكيد الطلب' : 'أكمل طلبك'}
               </h2>
               <button
                 type="button"
                 onClick={handleClose}
-                aria-label="Close checkout"
+                aria-label="إغلاق إتمام الطلب"
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-[#374151] transition-colors hover:bg-[#f9fafb] dark:text-white/70 dark:hover:bg-white/10"
               >
                 <X size={18} />
@@ -116,14 +144,14 @@ function BuyNowModal() {
                 </motion.div>
                 <div>
                   <p className="text-lg font-semibold text-[#111827] dark:text-white">
-                    Thank you! Your order is confirmed.
+                    شكراً لك! تم تأكيد طلبك.
                   </p>
                   <p className="mt-1 text-sm text-[#374151] dark:text-white/60">
-                    We'll contact you shortly to confirm delivery details.
+                    سنتواصل معك قريباً لتأكيد تفاصيل التوصيل.
                   </p>
                 </div>
-                <Button variant="primary" onClick={() => dispatch(closeModal())} className="mt-2">
-                  Continue Shopping
+                <Button variant="primary" onClick={handleClose} className="mt-2">
+                  متابعة التسوق
                 </Button>
               </div>
             ) : (
@@ -136,7 +164,7 @@ function BuyNowModal() {
                     className="mb-4 flex w-full items-center justify-between rounded-2xl border border-[#e5e7eb] px-4 py-3 dark:border-white/10"
                   >
                     <span className="text-sm font-medium text-[#111827] dark:text-white">
-                      {cartItems.length} item{cartItems.length !== 1 ? 's' : ''} · {grandTotal !== null ? 'Grand Total' : 'Subtotal (delivery excluded)'}{' '}
+                      {cartItems.length} منتجات · {totalLabel}{' '}
                       <span className="font-bold">
                         {formatPrice(grandTotal !== null ? grandTotal : subtotal)}
                       </span>
@@ -185,18 +213,22 @@ function BuyNowModal() {
                 {/* Sticky footer */}
                 <div className="border-t border-[#e5e7eb] px-5 py-4 dark:border-white/10">
                   <div className="mb-3 flex items-center justify-between text-sm">
-                    <span className="text-[#374151] dark:text-white/70">
-                      {grandTotal !== null ? 'Grand Total' : 'Subtotal (delivery excluded)'}
-                    </span>
+                    <span className="text-[#374151] dark:text-white/70">{totalLabel}</span>
                     <span className="text-lg font-bold text-[#111827] dark:text-white">
                       {formatPrice(grandTotal !== null ? grandTotal : subtotal)}
                     </span>
                   </div>
-                  {grandTotal === null && (
+                  {grandTotal === null ? (
                     <p className="mb-3 text-xs leading-relaxed text-[#4b5563] dark:text-white/60">
-                      Delivery fee is not included and will be confirmed before dispatch.
+                      لم تُحدد طريقة التوصيل؛ سيتم تأكيد الأجرة قبل الإرسال.
                     </p>
-                  )}
+                  ) : !deliverySettings.includeDeliveryInTotal ? (
+                    <p className="mb-3 text-xs leading-relaxed text-[#4b5563] dark:text-white/60">
+                      {deliverySettings.showDeliveryPrice
+                        ? 'تُدفع أجرة التوصيل بشكل منفصل.'
+                        : 'أجرة التوصيل غير مشمولة في المجموع الظاهر وسيتم تأكيدها بشكل منفصل.'}
+                    </p>
+                  ) : null}
                   <Button
                     type="submit"
                     form={FORM_ID}
@@ -207,10 +239,11 @@ function BuyNowModal() {
                     disabled={
                       cartItems.length === 0 ||
                       isPlacing ||
-                      Boolean(deliveryInfo.deliveryType && !shippingInfo)
+                      Boolean(deliveryInfo.deliveryType && !shippingInfo) ||
+                      !deliveryInfo.isLocationValid
                     }
                   >
-                    Confirm Order
+                    تأكيد الطلب
                   </Button>
                 </div>
               </>
